@@ -1,0 +1,38 @@
+{
+  "mode": "random_edge",
+  "seed": 42,
+  "ratios": [
+    0.8,
+    0.1,
+    0.1
+  ],
+  "num_drugs": 6681,
+  "num_phenotypes": 990,
+  "positive_edge_counts": {
+    "total": 64784,
+    "train": 51827,
+    "val": 6478,
+    "test": 6479
+  },
+  "negative_edge_counts": {
+    "val": {
+      "1:1": 6478,
+      "1:5": 32390
+    },
+    "test": {
+      "1:1": 6479,
+      "1:5": 32395
+    }
+  },
+  "drug_counts_with_adr": {
+    "train": 1136,
+    "val": 1032,
+    "test": 1024
+  },
+  "drug_overlap": null,
+  "leakage_verified_zero_val_test_in_train_graph": true,
+  "files": {
+    "train_graph.pt": "c022efb378bc417636cfe7e7e1383bdd390d173011660498dc56603c2f13a1dc",
+    "splits.pt": "404870fcce536ceb9ea81213b138dc087f02bba3c8f03bf5fa91e1e27c298767"
+  }
+}

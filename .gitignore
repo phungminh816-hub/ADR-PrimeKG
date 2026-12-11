@@ -1,0 +1,19 @@
+.venv/
+.venv_*/
+__pycache__/
+*.pyc
+*.pyo
+
+# Large datasets & generated artifacts
+data/raw/*.csv
+data/raw/*.tab
+data/raw/*.gz
+data/raw/*.part
+data/processed/*.pt
+data/processed/id_maps.json
+data/splits/*.pt
+train/checkpoints/*.pt
+metric/runs/*/
+metric/plots/*.png
+metric/latest/*.npz
+.tdc/

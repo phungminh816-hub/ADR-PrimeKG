@@ -1,0 +1,21 @@
+# Core Deep Learning & Graph Neural Networks (CUDA 12.6 build for NVIDIA GPU)
+torch>=2.4
+torch-geometric>=2.5
+
+# PrimeKG dataset loader (install separately via `pip install PyTDC==0.4.1 --no-deps` on Python 3.12
+# because PyTDC==0.4.1 pins rdkit-pypi which has no Python 3.12 wheels on Windows)
+# PyTDC==0.4.1
+requests>=2.31
+huggingface-hub>=0.24
+fuzzywuzzy>=0.18
+
+# Data processing & metrics
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+pyyaml>=6.0
+tqdm>=4.66
+
+# Visualization & reporting
+matplotlib>=3.8
+seaborn>=0.13

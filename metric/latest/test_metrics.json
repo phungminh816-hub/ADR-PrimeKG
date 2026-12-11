@@ -1,0 +1,44 @@
+{
+  "checkpoint": "D:\\HUST_20261\\Project1\\ADR_Product2\\checkpoints\\best_model.pt",
+  "best_epoch": 27,
+  "split_mode": "random_edge",
+  "seed": 42,
+  "encoder_type": "sage",
+  "hidden_dim": 128,
+  "loss_type": "bce",
+  "sampler_mode": "degree",
+  "pair_metrics": {
+    "1:1": {
+      "optimal_threshold_from_val": 0.100652,
+      "val_f1_at_tau": 0.8226432321387811,
+      "val_roc_auc": 0.9021370309235781,
+      "val_pr_auc": 0.9070513606806212,
+      "test_roc_auc": 0.9065271749175943,
+      "test_pr_auc": 0.9097839774079312,
+      "test_f1": 0.8302464411449564,
+      "test_precision": 0.8234401093062091,
+      "test_recall": 0.8371662293563822,
+      "test_pos_count": 6479,
+      "test_neg_count": 6479
+    },
+    "1:5": {
+      "optimal_threshold_from_val": 0.147276,
+      "val_f1_at_tau": 0.6746190549484377,
+      "val_roc_auc": 0.9035030860858434,
+      "val_pr_auc": 0.7219435035092435,
+      "test_roc_auc": 0.9048554365188674,
+      "test_pr_auc": 0.7251981036551013,
+      "test_f1": 0.6747006447651213,
+      "test_precision": 0.6710948236371965,
+      "test_recall": 0.6783454236764933,
+      "test_pos_count": 6479,
+      "test_neg_count": 32395
+    }
+  },
+  "ranking_metrics": {
+    "num_test_queries": 6479,
+    "mrr": 0.2157176935639908,
+    "hits@10": 0.38292946442352216,
+    "hits@50": 0.6592066676956321
+  }
+}

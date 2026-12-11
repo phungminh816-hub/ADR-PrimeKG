@@ -1,0 +1,31 @@
+{
+  "raw_kg_sha256": "c3edc235ea071be13873fe9597498988236d2106f6f1664148fe93e1921443bb",
+  "graph_pt_sha256": "09625debd0f255158947aa5e055a317e1665aa0411baf28ec6fe30314c496ad2",
+  "raw_rows_scanned": 8100498,
+  "matched_rows_before_dedup": 993578,
+  "self_loops_removed": 0,
+  "total_nodes": 30822,
+  "total_edges": 496604,
+  "node_counts": {
+    "drug": 6681,
+    "effect/phenotype": 990,
+    "gene/protein": 19077,
+    "disease": 2054,
+    "pathway": 2020
+  },
+  "edge_counts": {
+    "(drug, drug_effect, effect/phenotype)": 64784,
+    "(drug, drug_protein, gene/protein)": 25468,
+    "(drug, indication, disease)": 9388,
+    "(drug, contraindication, disease)": 30675,
+    "(drug, off-label use, disease)": 2568,
+    "(gene/protein, protein_protein, gene/protein)": 321075,
+    "(pathway, pathway_protein, gene/protein)": 42646
+  },
+  "target_relation_stats": {
+    "edges": 64784,
+    "drugs_with_adr": 1137,
+    "phenotypes_with_adr": 990,
+    "matrix_density": 0.0097946989729657
+  }
+}

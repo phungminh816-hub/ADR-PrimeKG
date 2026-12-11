@@ -1,0 +1,92 @@
+# ==============================================================================
+# ADR_KG — PrimeKG Heterogeneous GNN for ADR Link Prediction
+# Central configuration file (all hyperparameters, paths, and reproducibility)
+# ==============================================================================
+
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  raw_kg_csv: data/raw/kg.csv
+  raw_manifest: data/raw/source.json
+  processed_dir: data/processed
+  graph_pt: data/processed/primekg_adr.pt
+  id_maps_json: data/processed/id_maps.json
+  graph_stats_json: data/processed/graph_stats.json
+  splits_dir: data/splits
+  checkpoints_dir: train/checkpoints
+  best_model_pt: train/checkpoints/best_model.pt
+  metric_dir: metric
+  runs_dir: metric/runs
+  latest_dir: metric/latest
+  plots_dir: metric/plots
+  test_metrics_json: metric/latest/test_metrics.json
+  test_predictions_npz: metric/latest/test_predictions.npz
+  train_history_csv: metric/latest/train_history.csv
+
+graph:
+  target_relation: ["drug", "drug_effect", "effect/phenotype"]
+  allowed_node_types:
+    - drug
+    - effect/phenotype
+    - gene/protein
+    - disease
+    - pathway
+  allowed_relations:
+    - drug_effect
+    - drug_protein
+    - indication
+    - contraindication
+    - off-label use
+    - protein_protein
+    - pathway_protein
+
+split:
+  mode: random_edge          # random_edge | drug_split
+  train_ratio: 0.8
+  val_ratio: 0.1
+  test_ratio: 0.1
+  eval_neg_ratios: [1, 5]    # fixed validation & test negative sampling ratios
+
+model:
+  encoder_type: sage         # sage | gatv2
+  hidden_dim: 128
+  num_layers: 2
+  dropout: 0.3
+  gat_heads: 4               # used only when encoder_type == gatv2
+  use_residual: true
+
+sampler:
+  neg_ratio: 5
+  mode: degree               # uniform | degree (degree-weighted reduces popularity bias)
+  degree_power: 0.75
+
+loss:
+  type: bce                  # bce | asl
+  asl_gamma_pos: 1.0
+  asl_gamma_neg: 4.0
+  asl_clip: 0.05
+
+train:
+  epochs: 100
+  patience: 15
+  lr: 0.001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  scheduler: plateau         # plateau | cosine
+  scheduler_factor: 0.5
+  scheduler_patience: 5
+  min_lr: 0.00001
+  val_neg_ratio_for_es: 5    # monitor Val PR-AUC on 1:5 realistic negatives for early stopping
+  use_amp: true              # FP16 mixed precision for 6GB VRAM optimization
+  device: auto               # auto | cuda | cpu
+  decode_chunk_size: 65536   # chunk edge decoding to keep peak VRAM well under 6GB
+
+eval:
+  threshold_method: pr_curve_f1_max
+  ranking_ks: [10, 50]
+  ranking_chunk_size: 256    # number of drugs scored per chunk during full filtered ranking
+
+predict:
+  top_k: 10
+  max_paths_per_adr: 3
