@@ -27,7 +27,7 @@ A biomedical knowledge-graph link prediction system for **Adverse Drug Reactions
 The repository is organized into three focused packages (`data/`, `train/`, `metric/`) coordinated through a single root CLI (`main.py`):
 
 ```text
-ADR_Product2/
+ADR_Product_PrimeKG/
 ├── main.py                              # Unified argparse CLI entrypoint for all stages & full pipeline
 ├── README.md                            # Project documentation, setup guide, workflow & CLI reference
 ├── requirements.txt                     # Python package dependencies
