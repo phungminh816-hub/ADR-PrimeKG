@@ -20,19 +20,14 @@ COLOR_1TO5 = "#d9534f"
 INK = "#172C41"
 
 
-def finish_figure(fig, path):
+def finish_figure(fig):
     try:
-        if path is None:
-            plt.show()
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            fig.savefig(path, dpi=300)
-            print(f"Saved: {path}")
+        plt.show()
     finally:
         plt.close(fig)
 
 
-def plot_learning_curves(history_csv, best_epoch=None, save_path=None):
+def plot_learning_curves(history_csv, best_epoch=None):
     df = pd.read_csv(history_csv)
     if df.empty:
         return
@@ -74,10 +69,10 @@ def plot_learning_curves(history_csv, best_epoch=None, save_path=None):
     ax2.set_title("Validation ROC-AUC & PR-AUC Curves", color=INK, fontweight="bold")
     ax2.legend(loc="lower right", frameon=True, fontsize=9)
 
-    finish_figure(fig, save_path)
+    finish_figure(fig)
 
 
-def plot_roc_pr_curves(npz_path, test_metrics, save_path=None):
+def plot_roc_pr_curves(npz_path, test_metrics):
     preds = np.load(npz_path)
     fig, (ax_roc, ax_pr) = plt.subplots(1, 2, figsize=(14.5, 5.6), layout="constrained")
 
@@ -118,10 +113,10 @@ def plot_roc_pr_curves(npz_path, test_metrics, save_path=None):
     )
     ax_pr.legend(loc="lower left", frameon=True)
 
-    finish_figure(fig, save_path)
+    finish_figure(fig)
 
 
-def plot_score_distribution(npz_path, test_metrics, save_path=None):
+def plot_score_distribution(npz_path, test_metrics):
     preds = np.load(npz_path)
     available = [(lbl, suf) for lbl, suf in (("1:1", "1to1"), ("1:5", "1to5")) if f"y_{suf}" in preds]
     if not available:
@@ -168,10 +163,10 @@ def plot_score_distribution(npz_path, test_metrics, save_path=None):
         ax.set_title(f"Test Score Distribution (Neg Ratio {label_ratio})", color=INK, fontweight="bold")
         ax.legend(frameon=True, fontsize=8.5)
 
-    finish_figure(fig, save_path)
+    finish_figure(fig)
 
 
-def plot_run_comparison(run_dirs, save_path=None):
+def plot_run_comparison(run_dirs):
     """Compare multiple runs in metric/runs/ across ROC-AUC, PR-AUC, F1 (1:5) and MRR, Hits@10, Hits@50."""
     entries = {}
     for idx, rdir in enumerate(run_dirs, start=1):
@@ -216,17 +211,15 @@ def plot_run_comparison(run_dirs, save_path=None):
     ax.set_ylabel("Score", fontweight="bold")
     ax.set_title("ADR_KG Multi-Run Test Benchmark Comparison", color=INK, fontweight="bold")
     ax.legend(frameon=True, fontsize=9)
-    finish_figure(fig, save_path)
+    finish_figure(fig)
 
 
-def generate_plots(cfg, run=None, compare=None, save=False, show=False, output=None):
+def generate_plots(cfg, run=None, compare=None):
     runs_dir = cfg["paths"].get("runs_dir", cfg["paths"]["metric_dir"])
-    save_dir = (resolve_path(output) if output else resolve_path(cfg["paths"]["plots_dir"])) if (save or not show) else None
 
     if compare:
         resolved_runs = [resolve_run_dir(r, runs_dir) for r in compare]
-        out = (save_dir / "run_comparison.png") if save_dir else None
-        plot_run_comparison(resolved_runs, save_path=out)
+        plot_run_comparison(resolved_runs)
         return
 
     run_dir = resolve_run_dir(run, runs_dir) if run is not None else None
@@ -247,12 +240,12 @@ def generate_plots(cfg, run=None, compare=None, save=False, show=False, output=N
     best_epoch = load_json(summary_json).get("best_epoch") if summary_json and summary_json.is_file() else None
     if not hist_csv.is_file():
         raise FileNotFoundError(f"Training history CSV not found: {hist_csv}. Run 'python main.py train' first.")
-    plot_learning_curves(hist_csv, best_epoch=best_epoch, save_path=(save_dir / "learning_curves.png") if save_dir else None)
+    plot_learning_curves(hist_csv, best_epoch=best_epoch)
 
     if metrics_json.is_file() and preds_npz.is_file():
         test_metrics = load_json(metrics_json)
-        plot_roc_pr_curves(preds_npz, test_metrics, save_path=(save_dir / "roc_pr_curves.png") if save_dir else None)
-        plot_score_distribution(preds_npz, test_metrics, save_path=(save_dir / "score_distribution.png") if save_dir else None)
+        plot_roc_pr_curves(preds_npz, test_metrics)
+        plot_score_distribution(preds_npz, test_metrics)
     else:
         print("Note: test_metrics.json / test_predictions.npz not found yet; run 'python main.py evaluate' to plot ROC/PR and score distributions.")
 
@@ -262,14 +255,10 @@ def main():
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--run", type=Path, help="Optional metric/runs/<run_id> directory or run name")
     parser.add_argument("--compare", nargs="+", type=Path, metavar="RUN", help="Compare two or more evaluated runs")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--save", action="store_true", help="Save PNG figures to metric/plots/ (default)")
-    mode.add_argument("--show", action="store_true", help="Display figures interactively")
-    parser.add_argument("--output", type=Path, help="Custom directory to save plots")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    generate_plots(cfg, run=args.run, compare=args.compare, save=args.save, show=args.show, output=args.output)
+    generate_plots(cfg, run=args.run, compare=args.compare)
 
 
 if __name__ == "__main__":

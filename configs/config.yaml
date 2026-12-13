@@ -19,7 +19,6 @@ paths:
   metric_dir: metric
   runs_dir: metric/runs
   latest_dir: metric/latest
-  plots_dir: metric/plots
   test_metrics_json: metric/latest/test_metrics.json
   test_predictions_npz: metric/latest/test_predictions.npz
   train_history_csv: metric/latest/train_history.csv

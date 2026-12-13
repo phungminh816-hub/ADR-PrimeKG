@@ -1,7 +1,5 @@
 """Plot PrimeKG subgraph composition, ADR degree distribution, and Raw vs Filtered comparison."""
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
@@ -18,20 +16,14 @@ MUTED_BAR = "#B8C5D0"
 GRID = "#DDE6ED"
 
 
-def _finish_figure(fig, save_path):
+def _finish_figure(fig):
     try:
-        if save_path is not None:
-            save_path = Path(save_path)
-            save_path.parent.mkdir(parents=True, exist_ok=True)
-            fig.savefig(save_path, dpi=300)
-            print(f"Saved: {save_path}")
-        else:
-            plt.show()
+        plt.show()
     finally:
         plt.close(fig)
 
 
-def show_or_save_kg_balance(cfg, report, save_path=None):
+def plot_kg_balance(cfg, report):
     graph_pt = resolve_path(cfg["paths"]["graph_pt"])
     id_maps_path = resolve_path(cfg["paths"]["id_maps_json"])
 
@@ -94,10 +86,10 @@ def show_or_save_kg_balance(cfg, report, save_path=None):
     ax3.grid(axis="y", color=GRID)
     ax3.spines[["top", "right"]].set_visible(False)
 
-    _finish_figure(fig, save_path)
+    _finish_figure(fig)
 
 
-def show_or_save_raw_vs_filtered(report, save_path=None):
+def plot_raw_vs_filtered(report):
     """Plot 3-panel comparison between raw PrimeKG and the filtered ADR HeteroData subgraph."""
     raw = report.get("raw_primekg")
     if not raw:
@@ -208,4 +200,4 @@ def show_or_save_raw_vs_filtered(report, save_path=None):
     ax3.grid(axis="x", color=GRID)
     ax3.spines[["top", "right"]].set_visible(False)
 
-    _finish_figure(fig, save_path)
+    _finish_figure(fig)

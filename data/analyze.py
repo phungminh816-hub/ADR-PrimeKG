@@ -9,8 +9,6 @@ import pandas as pd
 
 from train.utils import ROOT, load_config, load_json, resolve_path, save_json, sha256_file
 
-DEFAULT_SAVE_SENTINEL = "__DEFAULT__"
-
 
 def _pct(part, whole):
     return round((100.0 * part / whole), 2) if whole else 0.0
@@ -190,14 +188,14 @@ def _print_comparison_summary(report):
         print(f"Relations  : {r['raw_num_relations']} ({r['filtered_matched_rows_total']:,} rows match target schema)")
 
 
-def run_analyze(cfg, verify_checksums=False, include_raw=False, output=None, plot=False, save_plot=None):
+def run_analyze(cfg, verify_checksums=False, include_raw=False, output=None, plot=False):
     report = analyze_raw_kg(cfg, verify_checksums=verify_checksums, include_raw=include_raw)
 
     if output:
         out_path = resolve_path(output)
         save_json(out_path, report)
         print(f"Saved: {out_path}")
-    elif not plot and not save_plot:
+    elif not plot:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         if verify_checksums:
@@ -206,24 +204,12 @@ def run_analyze(cfg, verify_checksums=False, include_raw=False, output=None, plo
         if include_raw or "raw_primekg" in report:
             _print_comparison_summary(report)
 
-    if plot or save_plot:
-        from data.plot_data import show_or_save_kg_balance, show_or_save_raw_vs_filtered
+    if plot:
+        from data.plot_data import plot_kg_balance, plot_raw_vs_filtered
 
-        if save_plot == DEFAULT_SAVE_SENTINEL:
-            resolved_plot_path = resolve_path(cfg["paths"]["plots_dir"]) / "primekg_subgraph_balance.png"
-            comparison_plot_path = resolve_path(cfg["paths"]["plots_dir"]) / "primekg_raw_vs_filtered.png"
-        elif save_plot is not None:
-            resolved_plot_path = resolve_path(save_plot)
-            comparison_plot_path = resolved_plot_path.with_name(
-                f"{resolved_plot_path.stem}_raw_vs_filtered{resolved_plot_path.suffix}"
-            )
-        else:
-            resolved_plot_path = None
-            comparison_plot_path = None
-
-        show_or_save_kg_balance(cfg, report, save_path=resolved_plot_path)
+        plot_kg_balance(cfg, report)
         if "raw_primekg" in report:
-            show_or_save_raw_vs_filtered(report, save_path=comparison_plot_path)
+            plot_raw_vs_filtered(report)
 
     return report
 
@@ -240,13 +226,7 @@ def main():
         help="Scan raw kg.csv and include full Raw vs Filtered PrimeKG comparison",
     )
     parser.add_argument("--output", type=Path, help="Optional JSON output path")
-    parser.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts")
-    parser.add_argument(
-        "--save-plot",
-        nargs="?",
-        const=DEFAULT_SAVE_SENTINEL,
-        help="Save plot PNG(s) (defaults to metric/plots/ if path omitted)",
-    )
+    parser.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts interactively")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -256,7 +236,6 @@ def main():
         include_raw=args.include_raw,
         output=args.output,
         plot=args.plot,
-        save_plot=args.save_plot,
     )
 
 

@@ -14,6 +14,5 @@ data/processed/id_maps.json
 data/splits/*.pt
 train/checkpoints/*.pt
 metric/runs/*/
-metric/plots/*.png
 metric/latest/*.npz
 .tdc/

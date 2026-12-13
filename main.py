@@ -52,7 +52,6 @@ def _cmd_analyze(args, cfg):
         include_raw=args.include_raw,
         output=args.output,
         plot=args.plot,
-        save_plot=args.save_plot,
     )
 
 
@@ -88,9 +87,6 @@ def _cmd_plot(args, cfg):
         cfg,
         run=args.run,
         compare=args.compare,
-        save=args.save,
-        show=args.show,
-        output=args.output,
     )
 
 
@@ -189,8 +185,8 @@ def _cmd_pipeline(args, cfg):
     if not args.skip_plot:
         from metric.plot_report import generate_plots
 
-        print("[Pipeline 6/6] Generate Metric Plots")
-        generate_plots(cfg, run=run_dir, save=True)
+        print("[Pipeline 6/6] Display Metric Plots")
+        generate_plots(cfg, run=run_dir)
 
 
 def build_parser():
@@ -225,13 +221,7 @@ def build_parser():
         help="Scan raw kg.csv and include full Raw vs Filtered PrimeKG comparison",
     )
     p_an.add_argument("--output", type=Path, help="Optional JSON output path")
-    p_an.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts")
-    p_an.add_argument(
-        "--save-plot",
-        nargs="?",
-        const="__DEFAULT__",
-        help="Save plot PNG(s) (defaults to metric/plots/ if path omitted)",
-    )
+    p_an.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts interactively")
     p_an.set_defaults(func=_cmd_analyze)
 
     # 3. build-graph
@@ -271,10 +261,6 @@ def build_parser():
     _add_common_config_arg(p_pl)
     p_pl.add_argument("--run", type=Path, help="Run directory or run ID inside metric/runs/")
     p_pl.add_argument("--compare", nargs="+", type=Path, metavar="RUN", help="Compare two or more evaluated runs")
-    mode = p_pl.add_mutually_exclusive_group()
-    mode.add_argument("--save", action="store_true", help="Save PNG figures to metric/plots/ (default)")
-    mode.add_argument("--show", action="store_true", help="Display figures interactively")
-    p_pl.add_argument("--output", type=Path, help="Custom directory to save plots")
     p_pl.set_defaults(func=_cmd_plot)
 
     # 8. predict

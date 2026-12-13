@@ -41,7 +41,7 @@ ADR-PrimeKG/
 │   ├── build_graph.py                   # Filter 5 node types / 7 relations & package PyG HeteroData
 │   ├── split_edges.py                   # Leak-free Train/Val/Test split + fixed 1:1 & 1:5 negatives
 │   ├── analyze.py                       # SHA-256 verification, raw-vs-filtered stats & plot trigger
-│   ├── plot_data.py                     # Plot subgraph balance & Raw vs Filtered comparison (300 DPI)
+│   ├── plot_data.py                     # Interactive plots for subgraph balance & Raw vs Filtered comparison
 │   ├── raw/                             # Raw dataset files (kg.csv, source.json)
 │   ├── processed/                       # Processed graph artifacts (primekg_adr.pt, id_maps.json, graph_stats.json)
 │   └── splits/                          # Leak-free split artifacts (train_graph.pt, splits.pt, split_meta.json)
@@ -55,12 +55,11 @@ ADR-PrimeKG/
 │   ├── predict.py                       # Top-K novel ADR prediction & biological path explainer
 │   └── checkpoints/
 │       └── best_model.pt                # Active best-performing model checkpoint
-└── metric/                              # Evaluation, plotting & timestamped run tracking (3 flat subfolders)
+└── metric/                              # Evaluation, plotting & timestamped run tracking (2 flat subfolders)
     ├── __init__.py
     ├── evaluate.py                      # Test evaluation (tau*, ROC-AUC, PR-AUC, F1, MRR, Hits@K)
     ├── plot_report.py                   # Learning curves, ROC/PR, score distributions & multi-run comparison
     ├── latest/                          # Latest run artifacts (train_history.csv, test_metrics.json, test_predictions.npz)
-    ├── plots/                           # Exported high-resolution PNG figures (300 DPI)
     └── runs/                            # Timestamped snapshots (<tag>_<UTC>_seed<seed>/ with config, metadata, summary, checkpoint, metrics)
 ```
 
@@ -125,7 +124,7 @@ python main.py analyze --verify-checksums
 
 # Step 2: Build the HeteroData subgraph (5 node types, 7 relations) and compare Raw vs Filtered PrimeKG
 python main.py build-graph
-python main.py analyze --verify-checksums --include-raw --save-plot
+python main.py analyze --verify-checksums --include-raw --plot
 
 # Step 3: Create leak-free 80/10/10 splits (random_edge or drug_split)
 python main.py split --mode random_edge
@@ -133,9 +132,9 @@ python main.py split --mode random_edge
 # Step 4: Train on GPU with FP16 AMP
 python main.py train
 
-# Step 5: Evaluate on Test and generate result figures
+# Step 5: Evaluate on Test and display result figures interactively
 python main.py evaluate
-python main.py plot --save
+python main.py plot
 
 # Step 6: Inspect timestamped runs and predict novel ADRs for a drug
 python main.py runs
@@ -163,12 +162,12 @@ Global options (accepted either before or after `<command>`):
 | Command | Description | Supported Flags | Example |
 | :--- | :--- | :--- | :--- |
 | `download` | Download `data/raw/kg.csv` via PyTDC and write SHA-256 provenance to `data/raw/source.json` | `--force`, `--config` | `python main.py download --force` |
-| `analyze` | Verify checksums, compute raw & filtered PrimeKG comparison stats, and plot distributions | `--verify-checksums`, `--include-raw` (or `--compare-raw`), `--output PATH`, `--plot`, `--save-plot [PATH]`, `--config` | `python main.py analyze --verify-checksums --include-raw --save-plot` |
+| `analyze` | Verify checksums, compute raw & filtered PrimeKG comparison stats, and display charts | `--verify-checksums`, `--include-raw` (or `--compare-raw`), `--output PATH`, `--plot`, `--config` | `python main.py analyze --verify-checksums --include-raw --plot` |
 | `build-graph` | Filter PrimeKG subgraph and save `primekg_adr.pt`, `id_maps.json`, `graph_stats.json` | `--config` | `python main.py build-graph` |
 | `split` | Create leak-free 80/10/10 splits and fixed 1:1 & 1:5 negative pairs | `--mode {random_edge,drug_split}`, `--seed INT`, `--config` | `python main.py split --mode drug_split --seed 42` |
 | `train` | Train `HeteroADRModel`, save checkpoint, and create a timestamped snapshot in `metric/runs/` | `--encoder {sage,gatv2}`, `--loss {bce,asl}`, `--sampler {uniform,degree}`, `--epochs INT`, `--lr FLOAT`, `--no-amp`, `--device {auto,cuda,cpu}`, `--config` | `python main.py train --encoder gatv2 --loss asl --epochs 80` |
 | `evaluate` | Evaluate on Test (`ROC-AUC`, `PR-AUC`, `F1` at Val $\tau^*$, `MRR`, `Hits@10/50`) | `--checkpoint PATH`, `--run RUN_OR_DIR`, `--device {auto,cuda,cpu}`, `--config` | `python main.py evaluate --run sage_random_edge_bce_20261205T081711_822153Z_seed42` |
-| `plot` | Generate learning curves, ROC/PR curves, score distributions, or multi-run benchmark comparisons | `--run RUN_OR_DIR`, `--compare RUN1 RUN2 ...`, `--save` \| `--show`, `--output DIR`, `--config` | `python main.py plot --compare run_a run_b --save` |
+| `plot` | Display learning curves, ROC/PR curves, score distributions, or multi-run benchmark comparisons | `--run RUN_OR_DIR`, `--compare RUN1 RUN2 ...`, `--config` | `python main.py plot --compare run_a run_b` |
 | `predict` | Predict Top-K novel ADRs for a drug with 3-hop / 4-hop biological explanation paths | `--drug STR` *(required)*, `--top-k INT` (or `--top_k`), `--checkpoint PATH`, `--device {auto,cuda,cpu}`, `--max-paths INT`, `--config` | `python main.py predict --drug "DB00331" --top-k 10 --max-paths 3` |
 | `runs` | Display a summary table of all timestamped runs stored in `metric/runs/` | `--config` | `python main.py runs` |
 | `pipeline` | Run `download -> build-graph -> split -> train -> evaluate -> plot` end-to-end | `--skip-download`, `--skip-build`, `--skip-split`, `--skip-plot`, `--force-download`, plus all `split` and `train` flags | `python main.py pipeline --skip-download --skip-build` |
@@ -179,13 +178,13 @@ Each package module can also be executed standalone via `python -m`:
 
 ```powershell
 python -m data.download
-python -m data.analyze --verify-checksums --save-plot
+python -m data.analyze --verify-checksums --include-raw --plot
 python -m data.build_graph
 python -m data.split_edges
 python -m train.train
 python -m train.predict --drug "Metformin" --top-k 10
 python -m metric.evaluate
-python -m metric.plot_report --save
+python -m metric.plot_report
 ```
 
 ---
