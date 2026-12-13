@@ -181,9 +181,10 @@ def plot_raw_vs_filtered(report):
 
     if comp:
         summary_note = (
-            f"Node types: {comp['raw_node_types']} -> {comp['filtered_node_types']}\n"
-            f"Relations : {comp['raw_relations']} -> {comp['filtered_relations']}\n"
-            f"Nodes     : {comp['raw_unique_nodes']:,} -> {comp['filtered_unique_nodes']:,} ({comp['node_retention_pct']:.1f}%)"
+            f"Node types : {comp['raw_node_types']} -> {comp['filtered_node_types']}\n"
+            f"Relations  : {comp['raw_relations']} -> {comp['filtered_relations']}\n"
+            f"Nodes      : {comp['raw_unique_nodes']:,} -> {comp['filtered_unique_nodes']:,} ({comp['node_retention_pct']:.1f}%)\n"
+            f"Missing IDs: {comp.get('raw_missing_id_rows', 0):,} | Self-loops: {comp.get('raw_self_loop_rows', 0):,}"
         )
         ax3.text(
             0.03,

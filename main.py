@@ -49,7 +49,8 @@ def _cmd_analyze(args, cfg):
     run_analyze(
         cfg,
         verify_checksums=args.verify_checksums,
-        include_raw=args.include_raw,
+        skip_raw=args.skip_raw,
+        rescan_raw=args.rescan_raw,
         output=args.output,
         plot=args.plot,
     )
@@ -214,14 +215,17 @@ def build_parser():
     _add_common_config_arg(p_an)
     p_an.add_argument("--verify-checksums", action="store_true", help="Verify SHA-256 of data/raw/kg.csv against source.json")
     p_an.add_argument(
-        "--include-raw",
-        "--compare-raw",
-        dest="include_raw",
+        "--skip-raw",
         action="store_true",
-        help="Scan raw kg.csv and include full Raw vs Filtered PrimeKG comparison",
+        help="Skip raw kg.csv analysis when processed graph_stats.json already exists",
+    )
+    p_an.add_argument(
+        "--rescan-raw",
+        action="store_true",
+        help="Force re-scan of raw kg.csv instead of using cached data/raw/raw_stats.json",
     )
     p_an.add_argument("--output", type=Path, help="Optional JSON output path")
-    p_an.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts interactively")
+    p_an.add_argument("--plot", action="store_true", help="Display raw & filtered PrimeKG distribution charts")
     p_an.set_defaults(func=_cmd_analyze)
 
     # 3. build-graph

@@ -9,6 +9,7 @@ paths:
   raw_dir: data/raw
   raw_kg_csv: data/raw/kg.csv
   raw_manifest: data/raw/source.json
+  raw_stats_json: data/raw/raw_stats.json
   processed_dir: data/processed
   graph_pt: data/processed/primekg_adr.pt
   id_maps_json: data/processed/id_maps.json

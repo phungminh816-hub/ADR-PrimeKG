@@ -15,11 +15,13 @@ def _pct(part, whole):
 
 
 def scan_raw_primekg(raw_csv, allowed_types, allowed_rels, chunksize=500_000):
-    """Stream raw kg.csv to compute exact node/relation counts before and during schema filtering."""
+    """Stream raw kg.csv to compute exact node, relation, and data-quality counts."""
     raw_node_sets = defaultdict(set)
     all_rel_counts = Counter()
     filtered_rel_counts = Counter()
     raw_rows_total = 0
+    raw_missing_id_rows = 0
+    raw_self_loop_rows = 0
 
     chunks = pd.read_csv(
         raw_csv,
@@ -31,6 +33,11 @@ def scan_raw_primekg(raw_csv, allowed_types, allowed_rels, chunksize=500_000):
     for chunk in chunks:
         raw_rows_total += len(chunk)
         all_rel_counts.update(chunk["relation"].value_counts().to_dict())
+
+        missing_mask = (chunk["x_id"] == "") | (chunk["y_id"] == "")
+        raw_missing_id_rows += int(missing_mask.sum())
+        self_loop_mask = (~missing_mask) & (chunk["x_type"] == chunk["y_type"]) & (chunk["x_id"] == chunk["y_id"])
+        raw_self_loop_rows += int(self_loop_mask.sum())
 
         for ntype, ids in chunk.groupby("x_type", sort=False)["x_id"].unique().items():
             if ntype:
@@ -59,6 +66,8 @@ def scan_raw_primekg(raw_csv, allowed_types, allowed_rels, chunksize=500_000):
 
     return {
         "raw_rows_total": int(raw_rows_total),
+        "raw_missing_id_rows": int(raw_missing_id_rows),
+        "raw_self_loop_rows": int(raw_self_loop_rows),
         "raw_num_node_types": len(raw_node_counts),
         "raw_total_nodes": int(sum(raw_node_counts.values())),
         "raw_node_counts": raw_node_counts,
@@ -67,6 +76,33 @@ def scan_raw_primekg(raw_csv, allowed_types, allowed_rels, chunksize=500_000):
         "filtered_relation_row_counts": filtered_relation_row_counts,
         "filtered_matched_rows_total": int(sum(filtered_relation_row_counts.values())),
     }
+
+
+def _load_or_scan_raw_primekg(raw_csv, raw_stats_path, allowed_types, allowed_rels, rescan=False):
+    raw_bytes = raw_csv.stat().st_size
+    sorted_types = sorted(allowed_types)
+    sorted_rels = sorted(allowed_rels)
+
+    if not rescan and raw_stats_path.is_file():
+        cached = load_json(raw_stats_path)
+        if (
+            cached.get("raw_kg_bytes") == raw_bytes
+            and cached.get("allowed_node_types") == sorted_types
+            and cached.get("allowed_relations") == sorted_rels
+            and "raw_missing_id_rows" in cached
+            and "raw_self_loop_rows" in cached
+        ):
+            return {k: v for k, v in cached.items() if k not in ("raw_kg_bytes", "allowed_node_types", "allowed_relations")}
+
+    scanned = scan_raw_primekg(raw_csv, allowed_types, allowed_rels)
+    cache_payload = {
+        "raw_kg_bytes": raw_bytes,
+        "allowed_node_types": sorted_types,
+        "allowed_relations": sorted_rels,
+        **scanned,
+    }
+    save_json(raw_stats_path, cache_payload)
+    return scanned
 
 
 def build_raw_vs_filtered_comparison(raw_summary, processed_stats):
@@ -112,6 +148,8 @@ def build_raw_vs_filtered_comparison(raw_summary, processed_stats):
             "filtered_unique_nodes": proc_total_nodes,
             "node_retention_pct": _pct(proc_total_nodes, raw_total_nodes),
             "raw_directed_rows": raw_rows,
+            "raw_missing_id_rows": raw_summary["raw_missing_id_rows"],
+            "raw_self_loop_rows": raw_summary["raw_self_loop_rows"],
             "schema_matched_rows": matched_rows,
             "filtered_unique_edges": proc_total_edges,
             "matched_row_pct_of_raw": _pct(matched_rows, raw_rows),
@@ -123,9 +161,10 @@ def build_raw_vs_filtered_comparison(raw_summary, processed_stats):
     }
 
 
-def analyze_raw_kg(cfg, verify_checksums=False, include_raw=False):
+def analyze_raw_kg(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False):
     raw_csv = resolve_path(cfg["paths"]["raw_kg_csv"])
     manifest_path = resolve_path(cfg["paths"]["raw_manifest"])
+    raw_stats_path = resolve_path(cfg["paths"].get("raw_stats_json", Path(cfg["paths"]["raw_dir"]) / "raw_stats.json"))
     stats_path = resolve_path(cfg["paths"]["graph_stats_json"])
 
     if not raw_csv.is_file():
@@ -153,10 +192,12 @@ def analyze_raw_kg(cfg, verify_checksums=False, include_raw=False):
     if has_processed:
         report["processed_graph"] = load_json(stats_path)
 
-    if include_raw or not has_processed:
+    if not skip_raw or not has_processed:
         allowed_types = set(cfg["graph"]["allowed_node_types"])
         allowed_rels = set(cfg["graph"]["allowed_relations"])
-        report["raw_primekg"] = scan_raw_primekg(raw_csv, allowed_types, allowed_rels)
+        report["raw_primekg"] = _load_or_scan_raw_primekg(
+            raw_csv, raw_stats_path, allowed_types, allowed_rels, rescan=rescan_raw
+        )
         if has_processed:
             report["comparison"] = build_raw_vs_filtered_comparison(
                 report["raw_primekg"], report["processed_graph"]
@@ -180,16 +221,24 @@ def _print_comparison_summary(report):
             f"({s['matched_row_pct_of_raw']:.2f}%) -> {s['filtered_unique_edges']:,} unique edges "
             f"({s['edge_retention_pct_of_raw_rows']:.2f}% of raw)"
         )
+        print(
+            f"Raw quality: missing_id_rows={s['raw_missing_id_rows']:,} | "
+            f"self_loop_rows={s['raw_self_loop_rows']:,}"
+        )
     elif "raw_primekg" in report:
         r = report["raw_primekg"]
         print("\n=== Raw PrimeKG Scan Summary ===")
         print(f"Raw rows   : {r['raw_rows_total']:,}")
         print(f"Node types : {r['raw_num_node_types']} ({r['raw_total_nodes']:,} unique nodes)")
         print(f"Relations  : {r['raw_num_relations']} ({r['filtered_matched_rows_total']:,} rows match target schema)")
+        print(
+            f"Raw quality: missing_id_rows={r['raw_missing_id_rows']:,} | "
+            f"self_loop_rows={r['raw_self_loop_rows']:,}"
+        )
 
 
-def run_analyze(cfg, verify_checksums=False, include_raw=False, output=None, plot=False):
-    report = analyze_raw_kg(cfg, verify_checksums=verify_checksums, include_raw=include_raw)
+def run_analyze(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False, output=None, plot=False):
+    report = analyze_raw_kg(cfg, verify_checksums=verify_checksums, skip_raw=skip_raw, rescan_raw=rescan_raw)
 
     if output:
         out_path = resolve_path(output)
@@ -201,15 +250,15 @@ def run_analyze(cfg, verify_checksums=False, include_raw=False, output=None, plo
         if verify_checksums:
             src = report.get("source", {})
             print(f"SHA-256 ({src.get('path')}): {src.get('sha256')} | matches_manifest={src.get('matches_manifest')}")
-        if include_raw or "raw_primekg" in report:
+        if "raw_primekg" in report:
             _print_comparison_summary(report)
 
     if plot:
         from data.plot_data import plot_kg_balance, plot_raw_vs_filtered
 
-        plot_kg_balance(cfg, report)
         if "raw_primekg" in report:
             plot_raw_vs_filtered(report)
+        plot_kg_balance(cfg, report)
 
     return report
 
@@ -219,21 +268,25 @@ def main():
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--verify-checksums", action="store_true", help="Verify SHA-256 of data/raw/kg.csv against source.json")
     parser.add_argument(
-        "--include-raw",
-        "--compare-raw",
-        dest="include_raw",
+        "--skip-raw",
         action="store_true",
-        help="Scan raw kg.csv and include full Raw vs Filtered PrimeKG comparison",
+        help="Skip raw kg.csv analysis when processed graph_stats.json already exists",
+    )
+    parser.add_argument(
+        "--rescan-raw",
+        action="store_true",
+        help="Force re-scan of raw kg.csv instead of using cached data/raw/raw_stats.json",
     )
     parser.add_argument("--output", type=Path, help="Optional JSON output path")
-    parser.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts interactively")
+    parser.add_argument("--plot", action="store_true", help="Display raw & filtered PrimeKG distribution charts")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
     run_analyze(
         cfg,
         verify_checksums=args.verify_checksums,
-        include_raw=args.include_raw,
+        skip_raw=args.skip_raw,
+        rescan_raw=args.rescan_raw,
         output=args.output,
         plot=args.plot,
     )
