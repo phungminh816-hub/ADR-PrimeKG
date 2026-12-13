@@ -18,6 +18,7 @@ from tqdm import tqdm
 
 from train.model import HeteroADRModel
 from train.utils import (
+    ROOT,
     load_config,
     load_json,
     resolve_device,
@@ -191,8 +192,13 @@ def evaluate_model(cfg, checkpoint_path=None, run_dir=None, device_override=None
         chunk_size=ranking_chunk,
     )
 
+    try:
+        ckpt_display = ckpt_path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        ckpt_display = ckpt_path.as_posix()
+
     report = {
-        "checkpoint": str(ckpt_path),
+        "checkpoint": ckpt_display,
         "best_epoch": int(ckpt.get("best_epoch", 0)),
         "split_mode": split_meta["mode"],
         "seed": split_meta["seed"],

@@ -21,7 +21,7 @@ def show_or_save_kg_balance(cfg, report, save_path=None):
     id_maps_path = resolve_path(cfg["paths"]["id_maps_json"])
 
     fig, axes = plt.subplots(1, 3, figsize=(16, 5.2), layout="constrained")
-    fig.suptitle("PrimeKG ADR Subgraph | Phân bố nút, cạnh & độ lệch bậc ADR", color=INK, fontsize=14, weight="bold")
+    fig.suptitle("PrimeKG ADR Subgraph | Node, Edge & ADR Degree Distribution", color=INK, fontsize=14, weight="bold")
 
     if "processed_graph" in report:
         stats = report["processed_graph"]
@@ -41,8 +41,8 @@ def show_or_save_kg_balance(cfg, report, save_path=None):
         ax1.bar_label(bars, fmt="%d", padding=4, fontsize=8.5)
         ax1.set_xlim(0, max(vals) * 1.22)
     else:
-        ax1.text(0.5, 0.5, "Chạy build-graph để thống kê nút", ha="center", va="center", transform=ax1.transAxes)
-    ax1.set_title("Số lượng nút theo loại", loc="left", color=INK, fontweight="bold")
+        ax1.text(0.5, 0.5, "Run build-graph to compute node statistics", ha="center", va="center", transform=ax1.transAxes)
+    ax1.set_title("Node Count by Type", loc="left", color=INK, fontweight="bold")
     ax1.grid(axis="x", color=GRID)
     ax1.spines[["top", "right"]].set_visible(False)
 
@@ -56,7 +56,7 @@ def show_or_save_kg_balance(cfg, report, save_path=None):
         ax2.invert_yaxis()
         ax2.bar_label(bars, fmt="%d", padding=4, fontsize=8.5)
         ax2.set_xlim(0, max(evals) * 1.24)
-    ax2.set_title("Số lượng cạnh theo quan hệ", loc="left", color=INK, fontweight="bold")
+    ax2.set_title("Edge Count by Relation", loc="left", color=INK, fontweight="bold")
     ax2.grid(axis="x", color=GRID)
     ax2.spines[["top", "right"]].set_visible(False)
 
@@ -69,12 +69,12 @@ def show_or_save_kg_balance(cfg, report, save_path=None):
         sorted_deg = np.sort(deg[deg > 0])
         ax3.plot(np.arange(1, len(sorted_deg) + 1), sorted_deg, color=NEGATIVE, linewidth=2)
         ax3.fill_between(np.arange(1, len(sorted_deg) + 1), sorted_deg, color=NEGATIVE, alpha=0.15)
-        ax3.set_title("Phân bố bậc các ADR (tính mất cân bằng)", loc="left", color=INK, fontweight="bold")
-        ax3.set_xlabel("Thứ hạng phenotype theo số thuốc liên kết")
-        ax3.set_ylabel("Số cạnh drug_effect")
+        ax3.set_title("ADR Degree Distribution (Imbalance)", loc="left", color=INK, fontweight="bold")
+        ax3.set_xlabel("Phenotype Rank by Linked Drug Count")
+        ax3.set_ylabel("Number of drug_effect Edges")
         ax3.yaxis.set_major_locator(MaxNLocator(integer=True))
     else:
-        ax3.text(0.5, 0.5, "Chạy build-graph để xem phân bố bậc ADR", ha="center", va="center", transform=ax3.transAxes)
+        ax3.text(0.5, 0.5, "Run build-graph to view ADR degree distribution", ha="center", va="center", transform=ax3.transAxes)
     ax3.grid(axis="y", color=GRID)
     ax3.spines[["top", "right"]].set_visible(False)
 

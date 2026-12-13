@@ -1,6 +1,6 @@
 {
   "resource": "PrimeKG (PyTDC tdc.resource.PrimeKG)",
-  "file": "data\\raw\\kg.csv",
+  "file": "data/raw/kg.csv",
   "bytes": 888336264,
   "sha256": "c3edc235ea071be13873fe9597498988236d2106f6f1664148fe93e1921443bb",
   "downloaded_at_utc": "2026-12-05T08:12:38.725676+00:00"

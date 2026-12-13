@@ -1,5 +1,5 @@
 {
-  "checkpoint": "D:\\HUST_20261\\Project1\\ADR_Product2\\checkpoints\\best_model.pt",
+  "checkpoint": "train/checkpoints/best_model.pt",
   "best_epoch": 27,
   "split_mode": "random_edge",
   "seed": 42,

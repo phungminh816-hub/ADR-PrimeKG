@@ -27,9 +27,10 @@ A biomedical knowledge-graph link prediction system for **Adverse Drug Reactions
 The repository is organized into three focused packages (`data/`, `train/`, `metric/`) coordinated through a single root CLI (`main.py`):
 
 ```text
-ADR_Product_PrimeKG/
+ADR-PrimeKG/
 ├── main.py                              # Unified argparse CLI entrypoint for all stages & full pipeline
 ├── README.md                            # Project documentation, setup guide, workflow & CLI reference
+├── LICENSE                              # MIT License
 ├── requirements.txt                     # Python package dependencies
 ├── .venv/                               # Python 3.12 virtual environment (PyTorch CUDA 12.6)
 ├── configs/
@@ -67,25 +68,41 @@ ADR_Product_PrimeKG/
 
 ## 3. Environment Setup (`.venv` — Python 3.12 + CUDA 12.6)
 
-Run the following commands in PowerShell from the repository root (`ADR_Product2/`):
+Run the following commands from the repository root (`ADR-PrimeKG/`):
+
+**Windows (PowerShell):**
 
 ```powershell
-# 1. Create the .venv virtual environment using Python 3.12
-& "C:\Users\ADMIN\AppData\Local\Programs\Python\Python312\python.exe" -m venv .venv
-
-# 2. Activate the virtual environment
+# 1. Create and activate the .venv virtual environment (Python 3.12)
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 3. Upgrade pip and install PyTorch with CUDA 12.6
+# 2. Upgrade pip and install PyTorch with CUDA 12.6
 python -m pip install --upgrade pip
 python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
 
-# 4. Install core project dependencies
+# 3. Install core project dependencies and PyTDC
 python -m pip install -r requirements.txt
-
-# 5. Install PyTDC (--no-deps avoids the missing rdkit-pypi wheel on Python 3.12 / Windows)
 python -m pip install PyTDC==0.4.1 --no-deps
 ```
+
+**Linux / macOS (Bash):**
+
+```bash
+# 1. Create and activate the .venv virtual environment (Python 3.12)
+python3.12 -m venv .venv
+source .venv/bin/activate
+
+# 2. Upgrade pip and install PyTorch (CUDA 12.6 or CPU build as applicable)
+python -m pip install --upgrade pip
+python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+
+# 3. Install core project dependencies and PyTDC
+python -m pip install -r requirements.txt
+python -m pip install PyTDC==0.4.1 --no-deps
+```
+
+> **Why `--no-deps` for `PyTDC==0.4.1`?** `PyTDC==0.4.1` pins `rdkit-pypi`, which does not publish Python 3.12 wheels; its required runtime packages (`requests`, `huggingface-hub`, `fuzzywuzzy`, `pandas`, `numpy`, `scikit-learn`, `tqdm`) are already installed via `requirements.txt`.
 
 Verify GPU and library installation:
 
@@ -93,7 +110,7 @@ Verify GPU and library installation:
 python -c "import torch, torch_geometric; from tdc.resource import PrimeKG; print('PyTorch:', torch.__version__, '| CUDA:', torch.cuda.is_available())"
 ```
 
-*(You can also run any command without activating the environment via `.\.venv\Scripts\python.exe main.py ...`.)*
+*(You can also run any command without activating the environment via `.\.venv\Scripts\python.exe main.py ...` on Windows or `./.venv/bin/python main.py ...` on Linux/macOS.)*
 
 ---
 
@@ -170,3 +187,27 @@ python -m train.predict --drug "Metformin" --top-k 10
 python -m metric.evaluate
 python -m metric.plot_report --save
 ```
+
+---
+
+## 6. Benchmark Results
+
+Baseline test performance on the PrimeKG ADR subgraph (**30,822** nodes, **496,604** edges, **64,784** `drug_effect` positive pairs across **6,681** drugs and **990** phenotypes) using `SAGEConv` + `DistMult` + `BCEWithLogitsLoss` + degree-weighted negative sampling (`random_edge` 80/10/10 split, `seed=42`, Best Epoch `27`):
+
+| Evaluation Setting | Optimal Val $\tau^*$ | Test ROC-AUC | Test PR-AUC | Test F1 | Test Precision | Test Recall |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Fixed Negatives `1:1` (`6,479` pos / `6,479` neg) | `0.1007` | `0.9065` | `0.9098` | `0.8302` | `0.8234` | `0.8372` |
+| Fixed Negatives `1:5` (`6,479` pos / `32,395` neg) | `0.1473` | `0.9049` | `0.7252` | `0.6747` | `0.6711` | `0.6783` |
+
+**Filtered Full-Catalog Link Ranking** (`6,479` test queries across `990` phenotypes):
+- **MRR:** `0.2157`
+- **Hits@10:** `0.3829`
+- **Hits@50:** `0.6592`
+
+---
+
+## 7. Acknowledgements & License
+
+- **PrimeKG:** Chandak, P., Huang, K., & Zitnik, M. *Building a knowledge graph to enable precision medicine.* Scientific Data 10, 67 (2023).
+- **PyTDC:** Huang, K., et al. *Therapeutics Data Commons: Machine Learning Datasets and Tasks for Drug Discovery and Development.* NeurIPS Datasets and Benchmarks (2021).
+- **License:** Released under the [MIT License](LICENSE).

@@ -59,9 +59,9 @@ def download_primekg(cfg, force=False):
     digest = sha256_file(csv_path)
 
     try:
-        rel_file = str(csv_path.relative_to(resolve_path(".")))
+        rel_file = csv_path.resolve().relative_to(resolve_path(".")).as_posix()
     except ValueError:
-        rel_file = str(csv_path)
+        rel_file = csv_path.as_posix()
 
     manifest = {
         "resource": "PrimeKG (PyTDC tdc.resource.PrimeKG)",
