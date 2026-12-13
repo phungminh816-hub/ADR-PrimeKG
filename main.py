@@ -49,6 +49,7 @@ def _cmd_analyze(args, cfg):
     run_analyze(
         cfg,
         verify_checksums=args.verify_checksums,
+        include_raw=args.include_raw,
         output=args.output,
         plot=args.plot,
         save_plot=args.save_plot,
@@ -216,13 +217,20 @@ def build_parser():
     p_an = subparsers.add_parser("analyze", help="Inspect PrimeKG raw/processed statistics & verify checksums")
     _add_common_config_arg(p_an)
     p_an.add_argument("--verify-checksums", action="store_true", help="Verify SHA-256 of data/raw/kg.csv against source.json")
+    p_an.add_argument(
+        "--include-raw",
+        "--compare-raw",
+        dest="include_raw",
+        action="store_true",
+        help="Scan raw kg.csv and include full Raw vs Filtered PrimeKG comparison",
+    )
     p_an.add_argument("--output", type=Path, help="Optional JSON output path")
-    p_an.add_argument("--plot", action="store_true", help="Display PrimeKG node/edge/ADR degree charts")
+    p_an.add_argument("--plot", action="store_true", help="Display PrimeKG distribution charts")
     p_an.add_argument(
         "--save-plot",
         nargs="?",
         const="__DEFAULT__",
-        help="Save plot PNG (defaults to metric/plots/primekg_subgraph_balance.png if path omitted)",
+        help="Save plot PNG(s) (defaults to metric/plots/ if path omitted)",
     )
     p_an.set_defaults(func=_cmd_analyze)
 

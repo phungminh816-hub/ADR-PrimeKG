@@ -40,8 +40,8 @@ ADR-PrimeKG/
 │   ├── download.py                      # Download PrimeKG via PyTDC + write SHA-256 manifest
 │   ├── build_graph.py                   # Filter 5 node types / 7 relations & package PyG HeteroData
 │   ├── split_edges.py                   # Leak-free Train/Val/Test split + fixed 1:1 & 1:5 negatives
-│   ├── analyze.py                       # SHA-256 verification, graph statistics & data plotting trigger
-│   ├── plot_data.py                     # Plot node/edge distributions & ADR degree imbalance (300 DPI)
+│   ├── analyze.py                       # SHA-256 verification, raw-vs-filtered stats & plot trigger
+│   ├── plot_data.py                     # Plot subgraph balance & Raw vs Filtered comparison (300 DPI)
 │   ├── raw/                             # Raw dataset files (kg.csv, source.json)
 │   ├── processed/                       # Processed graph artifacts (primekg_adr.pt, id_maps.json, graph_stats.json)
 │   └── splits/                          # Leak-free split artifacts (train_graph.pt, splits.pt, split_meta.json)
@@ -123,9 +123,9 @@ python -c "import torch, torch_geometric; from tdc.resource import PrimeKG; prin
 python main.py download
 python main.py analyze --verify-checksums
 
-# Step 2: Build the HeteroData subgraph (5 node types, 7 relations) and export data balance chart
+# Step 2: Build the HeteroData subgraph (5 node types, 7 relations) and compare Raw vs Filtered PrimeKG
 python main.py build-graph
-python main.py analyze --verify-checksums --save-plot
+python main.py analyze --verify-checksums --include-raw --save-plot
 
 # Step 3: Create leak-free 80/10/10 splits (random_edge or drug_split)
 python main.py split --mode random_edge
@@ -163,7 +163,7 @@ Global options (accepted either before or after `<command>`):
 | Command | Description | Supported Flags | Example |
 | :--- | :--- | :--- | :--- |
 | `download` | Download `data/raw/kg.csv` via PyTDC and write SHA-256 provenance to `data/raw/source.json` | `--force`, `--config` | `python main.py download --force` |
-| `analyze` | Verify checksums, print raw/processed graph stats, and plot PrimeKG distributions | `--verify-checksums`, `--output PATH`, `--plot`, `--save-plot [PATH]`, `--config` | `python main.py analyze --verify-checksums --save-plot` |
+| `analyze` | Verify checksums, compute raw & filtered PrimeKG comparison stats, and plot distributions | `--verify-checksums`, `--include-raw` (or `--compare-raw`), `--output PATH`, `--plot`, `--save-plot [PATH]`, `--config` | `python main.py analyze --verify-checksums --include-raw --save-plot` |
 | `build-graph` | Filter PrimeKG subgraph and save `primekg_adr.pt`, `id_maps.json`, `graph_stats.json` | `--config` | `python main.py build-graph` |
 | `split` | Create leak-free 80/10/10 splits and fixed 1:1 & 1:5 negative pairs | `--mode {random_edge,drug_split}`, `--seed INT`, `--config` | `python main.py split --mode drug_split --seed 42` |
 | `train` | Train `HeteroADRModel`, save checkpoint, and create a timestamped snapshot in `metric/runs/` | `--encoder {sage,gatv2}`, `--loss {bce,asl}`, `--sampler {uniform,degree}`, `--epochs INT`, `--lr FLOAT`, `--no-amp`, `--device {auto,cuda,cpu}`, `--config` | `python main.py train --encoder gatv2 --loss asl --epochs 80` |
