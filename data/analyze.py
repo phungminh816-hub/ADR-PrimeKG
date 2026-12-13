@@ -206,34 +206,28 @@ def analyze_raw_kg(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False
     return report
 
 
-def _print_comparison_summary(report):
-    if "comparison" in report:
-        s = report["comparison"]["summary"]
-        print("\n=== PrimeKG Input Data Comparison (Raw vs Filtered Subgraph) ===")
-        print(f"Node types : {s['raw_node_types']} raw -> {s['filtered_node_types']} filtered")
-        print(f"Relations  : {s['raw_relations']} raw -> {s['filtered_relations']} filtered")
-        print(
-            f"Nodes      : {s['raw_unique_nodes']:,} raw unique -> {s['filtered_unique_nodes']:,} filtered "
-            f"({s['node_retention_pct']:.2f}% retained)"
-        )
-        print(
-            f"Rows/Edges : {s['raw_directed_rows']:,} raw rows -> {s['schema_matched_rows']:,} matched rows "
-            f"({s['matched_row_pct_of_raw']:.2f}%) -> {s['filtered_unique_edges']:,} unique edges "
-            f"({s['edge_retention_pct_of_raw_rows']:.2f}% of raw)"
-        )
-        print(
-            f"Raw quality: missing_id_rows={s['raw_missing_id_rows']:,} | "
-            f"self_loop_rows={s['raw_self_loop_rows']:,}"
-        )
-    elif "raw_primekg" in report:
+def _print_analysis_summary(report):
+    if "raw_primekg" in report:
         r = report["raw_primekg"]
-        print("\n=== Raw PrimeKG Scan Summary ===")
-        print(f"Raw rows   : {r['raw_rows_total']:,}")
+        print("\n=== [1/3] Raw PrimeKG ===")
+        print(f"Raw rows   : {r['raw_rows_total']:,} (missing_id={r['raw_missing_id_rows']:,}, self_loop={r['raw_self_loop_rows']:,})")
         print(f"Node types : {r['raw_num_node_types']} ({r['raw_total_nodes']:,} unique nodes)")
         print(f"Relations  : {r['raw_num_relations']} ({r['filtered_matched_rows_total']:,} rows match target schema)")
+
+    if "processed_graph" in report:
+        p = report["processed_graph"]
+        print("\n=== [2/3] Filtered ADR Subgraph ===")
+        print(f"Node types : {len(p['node_counts'])} ({p['total_nodes']:,} nodes)")
+        print(f"Relations  : {len(p['edge_counts'])} ({p['total_edges']:,} unique edges, self_loops_removed={p['self_loops_removed']:,})")
+
+    if "comparison" in report:
+        s = report["comparison"]["summary"]
+        print("\n=== [3/3] Raw vs Filtered Comparison ===")
         print(
-            f"Raw quality: missing_id_rows={r['raw_missing_id_rows']:,} | "
-            f"self_loop_rows={r['raw_self_loop_rows']:,}"
+            f"Retained   : {s['raw_node_types']}->{s['filtered_node_types']} node types | "
+            f"{s['raw_relations']}->{s['filtered_relations']} relations | "
+            f"{s['raw_unique_nodes']:,}->{s['filtered_unique_nodes']:,} nodes ({s['node_retention_pct']:.2f}%) | "
+            f"{s['raw_directed_rows']:,}->{s['filtered_unique_edges']:,} edges ({s['edge_retention_pct_of_raw_rows']:.2f}%)"
         )
 
 
@@ -250,15 +244,17 @@ def run_analyze(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False, o
         if verify_checksums:
             src = report.get("source", {})
             print(f"SHA-256 ({src.get('path')}): {src.get('sha256')} | matches_manifest={src.get('matches_manifest')}")
-        if "raw_primekg" in report:
-            _print_comparison_summary(report)
+        _print_analysis_summary(report)
 
     if plot:
-        from data.plot_data import plot_kg_balance, plot_raw_vs_filtered
+        from data.plot_data import plot_kg_balance, plot_raw_primekg, plot_raw_vs_filtered
 
         if "raw_primekg" in report:
+            plot_raw_primekg(report)
+        if "processed_graph" in report:
+            plot_kg_balance(cfg, report)
+        if "raw_primekg" in report and "processed_graph" in report:
             plot_raw_vs_filtered(report)
-        plot_kg_balance(cfg, report)
 
     return report
 

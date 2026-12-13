@@ -41,7 +41,7 @@ ADR-PrimeKG/
 │   ├── build_graph.py                   # Filter 5 node types / 7 relations & package PyG HeteroData
 │   ├── split_edges.py                   # Leak-free Train/Val/Test split + fixed 1:1 & 1:5 negatives
 │   ├── analyze.py                       # SHA-256 verification, raw-vs-filtered stats & plot trigger
-│   ├── plot_data.py                     # Interactive plots for subgraph balance & Raw vs Filtered comparison
+│   ├── plot_data.py                     # 3-stage interactive plots: Raw PrimeKG, Filtered Subgraph & Comparison
 │   ├── raw/                             # Raw dataset files (kg.csv, source.json, raw_stats.json)
 │   ├── processed/                       # Processed graph artifacts (primekg_adr.pt, id_maps.json, graph_stats.json)
 │   └── splits/                          # Leak-free split artifacts (train_graph.pt, splits.pt, split_meta.json)
@@ -162,7 +162,7 @@ Global options (accepted either before or after `<command>`):
 | Command | Description | Supported Flags | Example |
 | :--- | :--- | :--- | :--- |
 | `download` | Download `data/raw/kg.csv` via PyTDC and write SHA-256 provenance to `data/raw/source.json` | `--force`, `--config` | `python main.py download --force` |
-| `analyze` | Verify checksums, compute raw & filtered PrimeKG stats (with comparison), and display both charts | `--verify-checksums`, `--skip-raw`, `--rescan-raw`, `--output PATH`, `--plot`, `--config` | `python main.py analyze --verify-checksums --plot` |
+| `analyze` | Verify checksums, compute raw & filtered PrimeKG stats, and display 3-stage charts (Raw, Filtered, Comparison) | `--verify-checksums`, `--skip-raw`, `--rescan-raw`, `--output PATH`, `--plot`, `--config` | `python main.py analyze --verify-checksums --plot` |
 | `build-graph` | Filter PrimeKG subgraph and save `primekg_adr.pt`, `id_maps.json`, `graph_stats.json` | `--config` | `python main.py build-graph` |
 | `split` | Create leak-free 80/10/10 splits and fixed 1:1 & 1:5 negative pairs | `--mode {random_edge,drug_split}`, `--seed INT`, `--config` | `python main.py split --mode drug_split --seed 42` |
 | `train` | Train `HeteroADRModel`, save checkpoint, and create a timestamped snapshot in `metric/runs/` | `--encoder {sage,gatv2}`, `--loss {bce,asl}`, `--sampler {uniform,degree}`, `--epochs INT`, `--lr FLOAT`, `--no-amp`, `--device {auto,cuda,cpu}`, `--config` | `python main.py train --encoder gatv2 --loss asl --epochs 80` |
