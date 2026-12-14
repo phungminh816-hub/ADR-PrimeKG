@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from train.utils import ROOT, load_config, load_json, resolve_path, save_json, sha256_file
+from train.utils import load_config, load_json, relative_path, resolve_path, save_json, sha256_file
 
 
 def _pct(part, whole):
@@ -167,13 +167,8 @@ def analyze_raw_kg(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False
         raise FileNotFoundError(f"Raw kg.csv not found: {raw_csv}. Run 'python main.py download' first.")
 
     manifest = load_json(manifest_path) if manifest_path.is_file() else {}
-    try:
-        display_path = raw_csv.resolve().relative_to(ROOT).as_posix()
-    except ValueError:
-        display_path = raw_csv.as_posix()
-
     file_info = {
-        "path": display_path,
+        "path": relative_path(raw_csv),
         "bytes": raw_csv.stat().st_size,
         "recorded_sha256": manifest.get("sha256"),
     }
@@ -233,7 +228,7 @@ def run_analyze(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False, o
     if output:
         out_path = resolve_path(output)
         save_json(out_path, report)
-        print(f"Saved: {out_path}")
+        print(f"Saved: {relative_path(out_path)}")
     elif not plot:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:

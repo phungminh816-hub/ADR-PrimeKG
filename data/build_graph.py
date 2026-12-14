@@ -7,7 +7,7 @@ import torch
 from torch_geometric.data import HeteroData
 from tqdm import tqdm
 
-from train.utils import load_config, load_json, resolve_path, save_json, sha256_file
+from train.utils import load_config, load_json, relative_path, resolve_path, save_json, sha256_file
 
 CANONICAL_SCHEMA = {
     "drug_effect": ("drug", "effect/phenotype"),
@@ -179,9 +179,9 @@ def build_hetero_graph(cfg):
         f"Target drug_effect density: {density:.5f} "
         f"({num_drugs_with_adr:,} drugs x {num_pheno_with_adr:,} phenotypes)"
     )
-    print(f"Saved graph  : {graph_pt}")
-    print(f"Saved id_maps: {id_maps_json}")
-    print(f"Saved stats  : {graph_stats_json}")
+    print(f"Saved graph  : {relative_path(graph_pt)}")
+    print(f"Saved id_maps: {relative_path(id_maps_json)}")
+    print(f"Saved stats  : {relative_path(graph_stats_json)}")
     return data, stats
 
 

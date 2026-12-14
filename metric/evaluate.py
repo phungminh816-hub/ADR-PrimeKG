@@ -16,9 +16,9 @@ from tqdm import tqdm
 
 from train.model import HeteroADRModel
 from train.utils import (
-    ROOT,
     load_config,
     load_json,
+    relative_path,
     resolve_device,
     resolve_path,
     resolve_run_dir,
@@ -88,10 +88,10 @@ def _resolve_target_run(run_dir, ckpt, runs_dir):
         return resolve_run_dir(run_dir, runs_dir)
     ckpt_run = ckpt.get("run_dir")
     if ckpt_run:
-        p = Path(ckpt_run)
-        if p.exists():
-            return p
-        migrated = resolve_path(runs_dir) / p.name
+        resolved = resolve_path(ckpt_run)
+        if resolved.exists():
+            return resolved
+        migrated = resolve_path(runs_dir) / Path(ckpt_run).name
         if migrated.exists():
             return migrated
     return None
@@ -188,13 +188,8 @@ def evaluate_model(cfg, checkpoint_path=None, run_dir=None, device_override=None
         chunk_size=ranking_chunk,
     )
 
-    try:
-        ckpt_display = ckpt_path.resolve().relative_to(ROOT).as_posix()
-    except ValueError:
-        ckpt_display = ckpt_path.as_posix()
-
     report = {
-        "checkpoint": ckpt_display,
+        "checkpoint": relative_path(ckpt_path),
         "best_epoch": int(ckpt.get("best_epoch", 0)),
         "split_mode": split_meta["mode"],
         "seed": split_meta["seed"],
@@ -221,7 +216,7 @@ def evaluate_model(cfg, checkpoint_path=None, run_dir=None, device_override=None
         np.savez_compressed(target_run / "test_predictions.npz", **npz_payload)
 
     print("\n=== Test Evaluation Summary ===")
-    print(f"Checkpoint: {ckpt_path} (best_epoch={report['best_epoch']}, split={report['split_mode']})")
+    print(f"Checkpoint: {relative_path(ckpt_path)} (best_epoch={report['best_epoch']}, split={report['split_mode']})")
     for key, m in pair_metrics.items():
         print(
             f"  [{key}] tau*={m['optimal_threshold_from_val']:.4f} | "
@@ -230,7 +225,7 @@ def evaluate_model(cfg, checkpoint_path=None, run_dir=None, device_override=None
         )
     ks_str = " | ".join(f"Hits@{k}={ranking_metrics[f'hits@{k}']:.4f}" for k in ranking_ks)
     print(f"  [Filtered Ranking over {ranking_metrics['num_test_queries']:,} queries] MRR={ranking_metrics['mrr']:.4f} | {ks_str}")
-    print(f"Saved: {test_metrics_json}")
+    print(f"Saved: {relative_path(test_metrics_json)}")
     return report
 
 

@@ -17,6 +17,7 @@ from train.utils import (
     finish_run,
     load_config,
     load_json,
+    relative_path,
     resolve_device,
     resolve_path,
     save_json,
@@ -218,7 +219,7 @@ def train_model(cfg):
                 "best_val_ap": best_val_ap,
                 "best_val_auc": best_val_auc,
                 "es_neg_ratio": es_ratio,
-                "run_dir": str(run_dir),
+                "run_dir": relative_path(run_dir),
             }
             torch.save(ckpt_payload, best_model_pt)
             torch.save(ckpt_payload, run_dir / "best_model.pt")
@@ -266,9 +267,9 @@ def train_model(cfg):
     finish_run(run_dir)
 
     print(f"\nTraining complete! Best Epoch={best_epoch}, Val PR-AUC(1:{es_ratio})={best_val_ap:.4f}, Peak VRAM={peak_vram_mb} MB")
-    print(f"Checkpoint saved: {best_model_pt}")
-    print(f"History saved   : {history_csv}")
-    print(f"Run snapshot    : {run_dir}")
+    print(f"Checkpoint saved: {relative_path(best_model_pt)}")
+    print(f"History saved   : {relative_path(history_csv)}")
+    print(f"Run snapshot    : {relative_path(run_dir)}")
     return run_dir, summary
 
 

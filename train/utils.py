@@ -19,6 +19,14 @@ def resolve_path(path_value):
     return path if path.is_absolute() else ROOT / path
 
 
+def relative_path(path_value):
+    path = Path(path_value).resolve()
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def load_config(config_path=None):
     path = resolve_path(config_path) if config_path else DEFAULT_CONFIG
     with path.open("r", encoding="utf-8") as stream:

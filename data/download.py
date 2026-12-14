@@ -3,7 +3,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from train.utils import load_config, load_json, resolve_path, save_json, sha256_file
+from train.utils import load_config, load_json, relative_path, resolve_path, save_json, sha256_file
 
 
 def _locate_downloaded_kg(raw_dir, target_csv):
@@ -40,7 +40,7 @@ def download_primekg(cfg, force=False):
                 f"Existing {target_csv} failed SHA-256 check "
                 f"(expected {expected_sha[:12]}..., got {actual_sha[:12]}...). Re-run with --force."
             )
-        print(f"Already downloaded & verified: {target_csv} (sha256={actual_sha[:16]}...)")
+        print(f"Already downloaded & verified: {relative_path(target_csv)} (sha256={actual_sha[:16]}...)")
         return target_csv
 
     if force and target_csv.exists():
@@ -49,17 +49,14 @@ def download_primekg(cfg, force=False):
     if not (raw_dir / "primekg.tab").is_file() or force:
         from tdc.resource import PrimeKG
 
-        print(f"Downloading PrimeKG via PyTDC into {raw_dir} ...")
+        print(f"Downloading PrimeKG via PyTDC into {relative_path(raw_dir)} ...")
         PrimeKG(path=str(raw_dir))
 
     csv_path = _locate_downloaded_kg(raw_dir, target_csv)
     size_bytes = csv_path.stat().st_size
     digest = sha256_file(csv_path)
 
-    try:
-        rel_file = csv_path.resolve().relative_to(resolve_path(".")).as_posix()
-    except ValueError:
-        rel_file = csv_path.as_posix()
+    rel_file = relative_path(csv_path)
 
     manifest = {
         "resource": "PrimeKG (PyTDC tdc.resource.PrimeKG)",
@@ -69,8 +66,8 @@ def download_primekg(cfg, force=False):
         "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     save_json(manifest_path, manifest)
-    print(f"Saved: {csv_path} ({size_bytes / (1024 * 1024):.2f} MB)")
-    print(f"Manifest written: {manifest_path} (sha256={digest})")
+    print(f"Saved: {rel_file} ({size_bytes / (1024 * 1024):.2f} MB)")
+    print(f"Manifest written: {relative_path(manifest_path)} (sha256={digest})")
     return csv_path
 
 

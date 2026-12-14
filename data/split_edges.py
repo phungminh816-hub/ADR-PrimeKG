@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from torch_geometric.data import HeteroData
 
-from train.utils import load_config, load_json, resolve_path, save_json, sha256_file
+from train.utils import load_config, load_json, relative_path, resolve_path, save_json, sha256_file
 
 
 def _encode_pairs(u_arr, v_arr, stride):
@@ -230,7 +230,7 @@ def split_edges(cfg, mode_override=None, seed_override=None):
     for r in eval_ratios:
         print(f"Fixed negatives 1:{r} -> Val={neg_counts['val'][f'1:{r}']:,}, Test={neg_counts['test'][f'1:{r}']:,}")
     print(f"Train graph edge types ({len(train_graph.edge_types)}): {train_graph.edge_types}")
-    print(f"Saved: {train_graph_pt}, {splits_pt}, {split_meta_json}")
+    print(f"Saved: {relative_path(train_graph_pt)}, {relative_path(splits_pt)}, {relative_path(split_meta_json)}")
     return train_graph, splits_payload, split_meta
 
 
