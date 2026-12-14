@@ -1,5 +1,3 @@
-"""Phase 5: Full-batch HeteroGNN training with AMP FP16, LR scheduling, Early Stopping & run snapshots."""
-
 import argparse
 import copy
 import time
@@ -275,7 +273,7 @@ def train_model(cfg):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Train HeteroADRModel with AMP FP16, LR scheduling, Early Stopping, and run snapshots.")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--encoder", choices=["sage", "gatv2"], help="Override model.encoder_type")
     parser.add_argument("--loss", choices=["bce", "asl"], help="Override loss.type")

@@ -1,5 +1,3 @@
-"""Plot 3-stage PrimeKG analysis: (1) Raw PrimeKG, (2) Filtered Subgraph, and (3) Comparison."""
-
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
@@ -24,7 +22,6 @@ def _finish_figure(fig):
 
 
 def plot_raw_primekg(report):
-    """Stage 1: Display all raw PrimeKG node types and all raw graph relations."""
     raw = report.get("raw_primekg")
     if not raw:
         return
@@ -46,7 +43,6 @@ def plot_raw_primekg(report):
         weight="bold",
     )
 
-    # Left panel: all raw node types
     nts = list(raw_nodes.keys())
     nvals = [raw_nodes[nt] for nt in nts]
     bars1 = ax1.barh(nts, nvals, color=POSITIVE, height=0.6)
@@ -63,7 +59,6 @@ def plot_raw_primekg(report):
     ax1.grid(axis="x", color=GRID)
     ax1.spines[["top", "right"]].set_visible(False)
 
-    # Right panel: all raw graph relations
     rels = list(raw_rels.keys())
     rvals = [raw_rels[r] for r in rels]
     rcolors = [NEGATIVE if r == "drug_effect" else POSITIVE for r in rels]
@@ -96,7 +91,6 @@ def plot_raw_primekg(report):
 
 
 def plot_kg_balance(cfg, report):
-    """Stage 2: Display the filtered PrimeKG ADR subgraph (nodes, edges, ADR degree skew)."""
     graph_pt = resolve_path(cfg["paths"]["graph_pt"])
     id_maps_path = resolve_path(cfg["paths"]["id_maps_json"])
 
@@ -117,7 +111,6 @@ def plot_kg_balance(cfg, report):
         node_counts = {}
         edge_counts = raw.get("filtered_relation_row_counts", report.get("filtered_relation_row_counts", {}))
 
-    # Panel 1: Filtered node counts
     ax1 = axes[0]
     if node_counts:
         nts = list(node_counts.keys())
@@ -133,7 +126,6 @@ def plot_kg_balance(cfg, report):
     ax1.grid(axis="x", color=GRID)
     ax1.spines[["top", "right"]].set_visible(False)
 
-    # Panel 2: Filtered edge counts
     ax2 = axes[1]
     if edge_counts:
         rels = list(edge_counts.keys())
@@ -148,7 +140,6 @@ def plot_kg_balance(cfg, report):
     ax2.grid(axis="x", color=GRID)
     ax2.spines[["top", "right"]].set_visible(False)
 
-    # Panel 3: Degree distribution of drug_effect phenotypes
     ax3 = axes[2]
     if graph_pt.is_file() and id_maps_path.is_file():
         data = torch.load(graph_pt, map_location="cpu", weights_only=False)
@@ -170,7 +161,6 @@ def plot_kg_balance(cfg, report):
 
 
 def plot_raw_vs_filtered(report):
-    """Stage 3: Side-by-side comparison between raw PrimeKG and filtered HeteroData subgraph."""
     raw = report.get("raw_primekg")
     proc = report.get("processed_graph")
     if not raw or not proc:
@@ -187,7 +177,6 @@ def plot_raw_vs_filtered(report):
         weight="bold",
     )
 
-    # Panel 1: Unique nodes per raw node type (Raw vs Filtered)
     ax1 = axes[0]
     raw_nodes = raw["raw_node_counts"]
     proc_nodes = proc["node_counts"]
@@ -211,7 +200,6 @@ def plot_raw_vs_filtered(report):
     ax1.grid(axis="x", color=GRID)
     ax1.spines[["top", "right"]].set_visible(False)
 
-    # Panel 2: Retained relations (Raw directed rows vs Final unique edges)
     ax2 = axes[1]
     kept_rels = sorted(
         (r for r, info in per_rel.items() if info["status"] == "kept"),
@@ -238,7 +226,6 @@ def plot_raw_vs_filtered(report):
     ax2.grid(axis="x", color=GRID)
     ax2.spines[["top", "right"]].set_visible(False)
 
-    # Panel 3: Filtering & deduplication funnel
     ax3 = axes[2]
     stages = ["Raw Directed\nRows", "Schema-Matched\nRows", "Unique Subgraph\nEdges"]
     counts = [raw["raw_rows_total"], raw["filtered_matched_rows_total"], int(proc["total_edges"])]

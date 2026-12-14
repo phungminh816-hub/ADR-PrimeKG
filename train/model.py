@@ -1,12 +1,9 @@
-"""Phase 4.1: Heterogeneous GNN Encoder (SAGEConv / GATv2Conv) + DistMult Decoder."""
-
 import torch
 import torch.nn as nn
 from torch_geometric.nn import GATv2Conv, HeteroConv, SAGEConv
 
 
 class HeteroADRModel(nn.Module):
-    """Encoder-Decoder heterogeneous GNN for (drug, drug_effect, effect/phenotype) link prediction."""
 
     def __init__(
         self,
@@ -62,7 +59,6 @@ class HeteroADRModel(nn.Module):
             self.acts.append(nn.GELU())
             self.drops.append(nn.Dropout(dropout))
 
-        # Diagonal relation weight for DistMult scoring of drug_effect
         self.rel_weight = nn.Parameter(torch.empty(hidden_dim))
         nn.init.normal_(self.rel_weight, mean=0.0, std=1.0 / (hidden_dim ** 0.5))
 
@@ -83,7 +79,6 @@ class HeteroADRModel(nn.Module):
         return x_dict
 
     def decode(self, z_dict, edge_index, chunk_size=65536):
-        """Compute DistMult logits in chunks to keep VRAM usage low on 6GB GPUs."""
         h_drugs = z_dict["drug"]
         h_phenos = z_dict["effect/phenotype"]
         src = edge_index[0]
@@ -100,7 +95,6 @@ class HeteroADRModel(nn.Module):
         return torch.cat(chunks, dim=0)
 
     def score_all_phenotypes(self, z_dict, drug_indices):
-        """Return DistMult logits of shape [len(drug_indices), num_phenotypes]."""
         h_u = z_dict["drug"][drug_indices] * self.rel_weight
         h_v = z_dict["effect/phenotype"]
         return h_u @ h_v.t()

@@ -1,5 +1,3 @@
-"""Shared configuration, reproducibility, checksum, device, and run-tracking helpers."""
-
 import hashlib
 import importlib.metadata
 import json

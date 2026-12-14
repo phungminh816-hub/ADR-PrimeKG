@@ -1,5 +1,3 @@
-"""Phase 3: Leak-free Train/Val/Test splitting of drug_effect edges + fixed negatives."""
-
 import argparse
 from pathlib import Path
 
@@ -15,7 +13,6 @@ def _encode_pairs(u_arr, v_arr, stride):
 
 
 def _sample_fixed_negatives(pos_edge_index, num_phenotypes, all_pos_keys_sorted, ratio, rng):
-    """Sample unique negative (drug, phenotype) pairs guaranteed disjoint from all_pos_keys_sorted."""
     pos_drugs = pos_edge_index[0].numpy().astype(np.int64)
     total_needed = len(pos_drugs) * int(ratio)
 
@@ -72,7 +69,6 @@ def _sample_fixed_negatives(pos_edge_index, num_phenotypes, all_pos_keys_sorted,
     neg_drugs = np.concatenate(chosen_d_parts) if chosen_d_parts else np.empty(0, dtype=np.int64)
     chosen_phenos = np.concatenate(chosen_p_parts) if chosen_p_parts else np.empty(0, dtype=np.int64)
 
-    # Final strict assertions: exact count, 100% unique pairs, and zero overlap with all positives
     assert len(neg_drugs) == total_needed and len(chosen_phenos) == total_needed
     final_keys = _encode_pairs(neg_drugs, chosen_phenos, num_phenotypes)
     assert len(np.unique(final_keys)) == total_needed
@@ -146,7 +142,6 @@ def split_edges(cfg, mode_override=None, seed_override=None):
     val_pos = target_ei[:, torch.from_numpy(val_idx).long()].contiguous()
     test_pos = target_ei[:, torch.from_numpy(test_idx).long()].contiguous()
 
-    # Build leak-free train_graph (ONLY train_pos for drug_effect + rev_drug_effect)
     train_graph = HeteroData()
     for nt in data.node_types:
         train_graph[nt].num_nodes = int(data[nt].num_nodes)
@@ -160,7 +155,6 @@ def split_edges(cfg, mode_override=None, seed_override=None):
         src_t, rel, dst_t = et
         ei = data[et].edge_index
         if src_t == dst_t:
-            # Undirected symmetrized without self-loops or duplicates
             both = torch.cat([ei, ei.flip(0)], dim=1)
             both = torch.unique(both, dim=1)
             train_graph[et].edge_index = both.contiguous()
@@ -168,7 +162,6 @@ def split_edges(cfg, mode_override=None, seed_override=None):
             train_graph[et].edge_index = ei.contiguous()
             train_graph[dst_t, f"rev_{rel}", src_t].edge_index = ei.flip(0).contiguous()
 
-    # Explicit Data Leakage Assertion: ZERO Val/Test drug_effect edges inside train_graph
     tr_keys = set(_encode_pairs(train_pos[0].numpy(), train_pos[1].numpy(), num_phenotypes).tolist())
     va_keys = set(_encode_pairs(val_pos[0].numpy(), val_pos[1].numpy(), num_phenotypes).tolist())
     te_keys = set(_encode_pairs(test_pos[0].numpy(), test_pos[1].numpy(), num_phenotypes).tolist())
@@ -178,7 +171,6 @@ def split_edges(cfg, mode_override=None, seed_override=None):
     rev_keys = set(_encode_pairs(rev_ei[1].numpy(), rev_ei[0].numpy(), num_phenotypes).tolist())
     assert len(rev_keys & va_keys) == 0 and len(rev_keys & te_keys) == 0
 
-    # Sample fixed negatives for Val & Test at configured ratios (default 1:1 and 1:5)
     all_pos_keys_sorted = np.sort(_encode_pairs(target_ei[0].numpy(), target_ei[1].numpy(), num_phenotypes))
     eval_ratios = [int(r) for r in cfg["split"]["eval_neg_ratios"]]
 
@@ -243,7 +235,7 @@ def split_edges(cfg, mode_override=None, seed_override=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Create leak-free Train/Val/Test splits of drug_effect edges and fixed negatives.")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--mode", choices=["random_edge", "drug_split"], help="Override split.mode from config")
     parser.add_argument("--seed", type=int, help="Override seed from config")

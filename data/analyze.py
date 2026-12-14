@@ -1,5 +1,3 @@
-"""Inspect PrimeKG raw kg.csv, processed subgraph statistics, raw-vs-filtered comparison, and plots."""
-
 import argparse
 import json
 from collections import Counter, defaultdict
@@ -15,7 +13,6 @@ def _pct(part, whole):
 
 
 def scan_raw_primekg(raw_csv, allowed_types, allowed_rels, chunksize=500_000):
-    """Stream raw kg.csv to compute exact node, relation, and data-quality counts."""
     raw_node_sets = defaultdict(set)
     all_rel_counts = Counter()
     filtered_rel_counts = Counter()
@@ -106,7 +103,6 @@ def _load_or_scan_raw_primekg(raw_csv, raw_stats_path, allowed_types, allowed_re
 
 
 def build_raw_vs_filtered_comparison(raw_summary, processed_stats):
-    """Build structured comparison metrics between raw PrimeKG and filtered HeteroData subgraph."""
     proc_nodes = processed_stats["node_counts"]
     proc_edges = {k.split(",")[1].strip(): int(v) for k, v in processed_stats["edge_counts"].items()}
 
@@ -260,7 +256,7 @@ def run_analyze(cfg, verify_checksums=False, skip_raw=False, rescan_raw=False, o
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Inspect PrimeKG raw kg.csv, processed subgraph statistics, raw-vs-filtered comparison, and plots.")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--verify-checksums", action="store_true", help="Verify SHA-256 of data/raw/kg.csv against source.json")
     parser.add_argument(

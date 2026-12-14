@@ -1,5 +1,3 @@
-"""Phase 7: Predict top-K novel ADRs for a drug and trace 2-hop / 3-hop biological explanation paths."""
-
 import argparse
 import difflib
 from collections import defaultdict
@@ -41,7 +39,6 @@ def resolve_drug_query(query, drug_maps):
 
 
 class BiologicalPathExplainer:
-    """Build lightweight adjacency maps from primekg_adr.pt and trace 2-hop / 3-hop paths."""
 
     def __init__(self, graph, id_maps):
         self.id_maps = id_maps
@@ -104,7 +101,6 @@ class BiologicalPathExplainer:
         )
         fallback_paths = []
 
-        # 1. 3-hop shared protein: collect at most 1 path per unique protein (cap early to leave room for diverse hops)
         prot_pass_limit = min(max_paths, 2) if max_paths >= 2 else max_paths
         for p in sorted_prots:
             p_name = self._name("gene/protein", p)
@@ -122,7 +118,6 @@ class BiologicalPathExplainer:
                     else:
                         fallback_paths.append(candidate)
 
-        # 2. 3-hop shared disease context: collect up to 1 diverse path before checking pathway/PPI
         dis_added = False
         for dis, rel1 in self.drug_to_dis.get(drug_idx, ()):
             dis_name = self._name("disease", dis)
@@ -139,7 +134,6 @@ class BiologicalPathExplainer:
                     else:
                         fallback_paths.append(candidate)
 
-        # 3. 4-hop Pathway-mediated: Drug -> Protein1 <- Pathway -> Protein2 <- Drug2 -> ADR
         for p1 in sorted_prots[:15]:
             p1_name = self._name("gene/protein", p1)
             for pw in self.prot_to_path.get(p1, ())[:10]:
@@ -158,7 +152,6 @@ class BiologicalPathExplainer:
                                 return paths
                             break
 
-        # 4. 4-hop PPI-mediated: Drug -> Protein1 --[PPI]--> Protein2 <- Drug2 -> ADR
         for p1 in sorted_prots[:15]:
             p1_name = self._name("gene/protein", p1)
             for p2 in self.prot_to_prot.get(p1, ())[:25]:
@@ -172,7 +165,6 @@ class BiologicalPathExplainer:
                             return paths
                         break
 
-        # 5. Backfill remaining slots from additional shared-protein / shared-disease paths
         for candidate in fallback_paths:
             if add_path(candidate):
                 return paths
@@ -213,7 +205,6 @@ def predict_drug_adrs(cfg, drug_query, top_k=None, checkpoint_path=None, device_
     logits = model.score_all_phenotypes(z_dict, drug_tensor).squeeze(0)
     probs = torch.sigmoid(logits.float()).cpu()
 
-    # Filter out all known ADRs of this drug in PrimeKG
     target_ei = full_graph["drug", "drug_effect", "effect/phenotype"].edge_index
     known_mask = target_ei[0] == drug_idx
     known_phenos = set(target_ei[1][known_mask].tolist())
@@ -247,7 +238,7 @@ def predict_drug_adrs(cfg, drug_query, top_k=None, checkpoint_path=None, device_
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Predict top-K novel ADRs for a drug and trace 3-hop/4-hop biological explanation paths.")
     parser.add_argument("--drug", required=True, help="Drug name or DrugBank ID (e.g. Metformin or DB00331)")
     parser.add_argument("--top-k", "--top_k", dest="top_k", type=int, help="Number of top novel ADRs to show (default from config: 10)")
     parser.add_argument("--checkpoint", type=Path, help="Path to best_model.pt")

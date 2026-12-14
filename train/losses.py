@@ -1,11 +1,8 @@
-"""Phase 4.3: Loss functions for ADR link prediction (BCEWithLogitsLoss & Asymmetric Loss)."""
-
 import torch
 import torch.nn as nn
 
 
 class AsymmetricLoss(nn.Module):
-    """Binary Asymmetric Loss (ASL) operating safely in float32 under mixed precision."""
 
     def __init__(self, gamma_pos=1.0, gamma_neg=4.0, clip=0.05, eps=1e-8):
         super().__init__()

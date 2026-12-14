@@ -1,5 +1,3 @@
-"""Phase 6.2: Plot training curves, ROC/PR curves, score distributions, and multi-run comparisons."""
-
 import argparse
 from pathlib import Path
 
@@ -35,7 +33,6 @@ def plot_learning_curves(history_csv, best_epoch=None):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.4), layout="constrained")
     epochs = df["epoch"].to_numpy()
 
-    # Left: Train Loss & Learning Rate
     l1 = ax1.plot(epochs, df["train_loss"], color=COLOR_1TO5, linewidth=2.2, marker="o", markersize=3, label="Train Loss")
     ax1.set_xlabel("Epoch", fontweight="bold")
     ax1.set_ylabel("Loss", color=COLOR_1TO5, fontweight="bold")
@@ -50,7 +47,6 @@ def plot_learning_curves(history_csv, best_epoch=None):
     labels = [line.get_label() for line in lines]
     ax1.legend(lines, labels, loc="upper right", frameon=True)
 
-    # Right: Validation ROC-AUC & PR-AUC (1:1 and 1:5)
     if "val_auc_1to1" in df and df["val_auc_1to1"].notna().any():
         ax2.plot(epochs, df["val_auc_1to1"], color=COLOR_1TO1, linestyle="--", linewidth=1.8, label="Val ROC-AUC (1:1)")
     if "val_ap_1to1" in df and df["val_ap_1to1"].notna().any():
@@ -167,7 +163,6 @@ def plot_score_distribution(npz_path, test_metrics):
 
 
 def plot_run_comparison(run_dirs):
-    """Compare multiple runs in metric/runs/ across ROC-AUC, PR-AUC, F1 (1:5) and MRR, Hits@10, Hits@50."""
     entries = {}
     for idx, rdir in enumerate(run_dirs, start=1):
         rdir = Path(rdir).resolve()
@@ -251,7 +246,7 @@ def generate_plots(cfg, run=None, compare=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Plot training curves, ROC/PR curves, score distributions, and multi-run comparisons.")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--run", type=Path, help="Optional metric/runs/<run_id> directory or run name")
     parser.add_argument("--compare", nargs="+", type=Path, metavar="RUN", help="Compare two or more evaluated runs")

@@ -1,11 +1,8 @@
-"""Phase 4.2: Dynamic negative sampler per training epoch (uniform or degree-weighted)."""
-
 import numpy as np
 import torch
 
 
 class DynamicNegativeSampler:
-    """Sample unobserved (drug, phenotype) negative pairs per epoch avoiding training positives."""
 
     def __init__(
         self,

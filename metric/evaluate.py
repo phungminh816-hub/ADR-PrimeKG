@@ -1,5 +1,3 @@
-"""Phase 6.1: Full Test evaluation (optimal F1 threshold from Val, ROC-AUC, PR-AUC, Hits@K, MRR)."""
-
 import argparse
 from collections import defaultdict
 from pathlib import Path
@@ -43,7 +41,6 @@ def _find_optimal_threshold(y_true, y_score):
 
 @torch.inference_mode()
 def compute_filtered_ranking(model, z_dict, test_pos, all_pos_edge_index, ks=(10, 50), chunk_size=256):
-    """Compute filtered Hits@K and MRR over all Test positive edges."""
     known_by_drug = defaultdict(set)
     all_u = all_pos_edge_index[0].cpu().numpy()
     all_v = all_pos_edge_index[1].cpu().numpy()
@@ -63,7 +60,7 @@ def compute_filtered_ranking(model, z_dict, test_pos, all_pos_edge_index, ks=(10
     for start in tqdm(range(0, len(unique_drugs), chunk_size), desc="Filtered Link Ranking", unit="batch"):
         batch_drugs = unique_drugs[start:start + chunk_size]
         drug_tensor = torch.tensor(batch_drugs, dtype=torch.long, device=device)
-        batch_scores = model.score_all_phenotypes(z_dict, drug_tensor).float()  # [B, P]
+        batch_scores = model.score_all_phenotypes(z_dict, drug_tensor).float()
 
         for local_idx, d_idx in enumerate(batch_drugs):
             row_scores = batch_scores[local_idx]
@@ -75,7 +72,6 @@ def compute_filtered_ranking(model, z_dict, test_pos, all_pos_edge_index, ks=(10
                     other_pos = [p for p in known_set if p != pos_p]
                     masked_scores[other_pos] = float("-inf")
                 strictly_higher = int((masked_scores > target_score).sum().item())
-                # Subtract 1 for target itself so tie count counts only other items with equal score
                 equal_others = max(0, int((masked_scores == target_score).sum().item()) - 1)
                 rank = 1.0 + strictly_higher + 0.5 * equal_others
                 ranks.append(rank)
@@ -219,7 +215,6 @@ def evaluate_model(cfg, checkpoint_path=None, run_dir=None, device_override=None
     save_json(test_metrics_json, report)
     np.savez_compressed(test_preds_npz, **npz_payload)
 
-    # Mirror into metric/runs/<run_id> folder if available
     target_run = _resolve_target_run(resolved_run, ckpt, runs_dir)
     if target_run is not None:
         save_json(target_run / "test_metrics.json", report)
@@ -240,7 +235,7 @@ def evaluate_model(cfg, checkpoint_path=None, run_dir=None, device_override=None
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Run full Test evaluation (Val F1 threshold, ROC-AUC, PR-AUC, Hits@K, MRR).")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--checkpoint", type=Path, help="Path to best_model.pt")
     parser.add_argument("--run", type=Path, help="Optional metric/runs/<run_id> directory or run name")

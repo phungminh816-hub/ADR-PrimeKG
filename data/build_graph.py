@@ -1,5 +1,3 @@
-"""Phase 2.2: Filter PrimeKG subgraph, map IDs, and package PyG HeteroData."""
-
 import argparse
 from pathlib import Path
 
@@ -97,7 +95,6 @@ def build_hetero_graph(cfg):
             if d_id not in node_names[dst_type] and d_name:
                 node_names[dst_type][d_id] = d_name
 
-    # Collect strictly non-isolated nodes per node_type
     active_ids = {nt: set() for nt in allowed_types}
     for rel, pairs in edge_sets.items():
         src_type, dst_type = CANONICAL_SCHEMA[rel]
@@ -142,7 +139,6 @@ def build_hetero_graph(cfg):
     torch.save(data, graph_pt)
     graph_sha = sha256_file(graph_pt)
 
-    # Degree stats for target drug_effect edges
     target_ei = data["drug", "drug_effect", "effect/phenotype"].edge_index
     num_drugs_with_adr = int(target_ei[0].unique().numel()) if target_ei.numel() else 0
     num_pheno_with_adr = int(target_ei[1].unique().numel()) if target_ei.numel() else 0
@@ -190,7 +186,7 @@ def build_hetero_graph(cfg):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Filter PrimeKG subgraph, map IDs, and package PyG HeteroData.")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     args = parser.parse_args()
     cfg = load_config(args.config)

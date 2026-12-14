@@ -2,6 +2,20 @@
 
 A biomedical knowledge-graph link prediction system for **Adverse Drug Reactions (`drug_effect`)** built on **PrimeKG**. It uses a **Heterogeneous Graph Neural Network (`HeteroConv` with `SAGEConv` or `GATv2Conv`)** paired with a **DistMult** decoder, optimized for 6GB VRAM GPUs via FP16 mixed precision (AMP) and equipped with multi-hop biological path explanations.
 
+## Table of Contents
+
+- [1. Overview](#1-overview)
+- [2. Project Structure](#2-project-structure)
+- [3. Environment Setup (`.venv` — Python 3.12 + CUDA 12.6)](#3-environment-setup-venv--python-312--cuda-126)
+- [4. Standard Workflow](#4-standard-workflow)
+  - [4.1 Step-by-Step Execution](#41-step-by-step-execution)
+  - [4.2 End-to-End Pipeline (`pipeline`)](#42-end-to-end-pipeline-pipeline)
+- [5. CLI Command & Flag Reference (`main.py`)](#5-cli-command--flag-reference-mainpy)
+  - [5.1 Unified CLI (`main.py`)](#51-unified-cli-mainpy)
+  - [5.2 Standalone Module Execution](#52-standalone-module-execution)
+- [6. Benchmark Results](#6-benchmark-results)
+- [7. Acknowledgements & License](#7-acknowledgements--license)
+
 ---
 
 ## 1. Overview
@@ -115,7 +129,7 @@ python -c "import torch, torch_geometric; from tdc.resource import PrimeKG; prin
 
 ## 4. Standard Workflow
 
-### Option A: Step-by-Step Execution
+### 4.1 Step-by-Step Execution
 
 ```powershell
 # Step 1: Download PrimeKG and verify SHA-256 integrity
@@ -141,7 +155,7 @@ python main.py runs
 python main.py predict --drug "Metformin" --top-k 10
 ```
 
-### Option B: End-to-End Pipeline (`pipeline`)
+### 4.2 End-to-End Pipeline (`pipeline`)
 
 ```powershell
 # Run all stages sequentially: download -> build-graph -> split -> train -> evaluate -> plot
@@ -154,6 +168,8 @@ python main.py pipeline --skip-download --skip-build --skip-split --encoder gatv
 ---
 
 ## 5. CLI Command & Flag Reference (`main.py`)
+
+### 5.1 Unified CLI (`main.py`)
 
 Global options (accepted either before or after `<command>`):
 - `--config PATH`: Path to a custom YAML configuration file (default: `configs/config.yaml`).
@@ -172,7 +188,7 @@ Global options (accepted either before or after `<command>`):
 | `runs` | Display a summary table of all timestamped runs stored in `metric/runs/` | `--config` | `python main.py runs` |
 | `pipeline` | Run `download -> build-graph -> split -> train -> evaluate -> plot` end-to-end | `--skip-download`, `--skip-build`, `--skip-split`, `--skip-plot`, `--force-download`, plus all `split` and `train` flags | `python main.py pipeline --skip-download --skip-build` |
 
-### Running Individual Modules Directly (Optional)
+### 5.2 Standalone Module Execution
 
 Each package module can also be executed standalone via `python -m`:
 

@@ -1,5 +1,3 @@
-"""Phase 2.1: Download PrimeKG (kg.csv) via PyTDC and record SHA-256 provenance."""
-
 import argparse
 import shutil
 from datetime import datetime, timezone
@@ -77,7 +75,7 @@ def download_primekg(cfg, force=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Download PrimeKG (kg.csv) via PyTDC and record SHA-256 provenance.")
     parser.add_argument("--config", type=Path, help="Path to config.yaml")
     parser.add_argument("--force", action="store_true", help="Re-download kg.csv even if already present")
     args = parser.parse_args()

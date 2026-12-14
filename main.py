@@ -1,5 +1,3 @@
-"""Unified CLI entrypoint for ADR_KG (PrimeKG Heterogeneous GNN for ADR Prediction)."""
-
 import argparse
 from pathlib import Path
 
@@ -204,13 +202,11 @@ def build_parser():
 
     subparsers = parser.add_subparsers(dest="command", required=True, metavar="<command>")
 
-    # 1. download
     p_dl = subparsers.add_parser("download", help="Download PrimeKG (kg.csv) via PyTDC and write SHA-256 manifest")
     _add_common_config_arg(p_dl)
     p_dl.add_argument("--force", action="store_true", help="Re-download kg.csv even if already present")
     p_dl.set_defaults(func=_cmd_download)
 
-    # 2. analyze
     p_an = subparsers.add_parser("analyze", help="Inspect PrimeKG raw/processed statistics & verify checksums")
     _add_common_config_arg(p_an)
     p_an.add_argument("--verify-checksums", action="store_true", help="Verify SHA-256 of data/raw/kg.csv against source.json")
@@ -228,19 +224,16 @@ def build_parser():
     p_an.add_argument("--plot", action="store_true", help="Display raw & filtered PrimeKG distribution charts")
     p_an.set_defaults(func=_cmd_analyze)
 
-    # 3. build-graph
     p_bg = subparsers.add_parser("build-graph", help="Filter PrimeKG subgraph (5 nodes, 7 relations) and build HeteroData")
     _add_common_config_arg(p_bg)
     p_bg.set_defaults(func=_cmd_build_graph)
 
-    # 4. split
     p_sp = subparsers.add_parser("split", help="Create leak-free 80/10/10 Train/Val/Test splits and fixed negatives")
     _add_common_config_arg(p_sp)
     p_sp.add_argument("--mode", choices=["random_edge", "drug_split"], help="Override split.mode from config")
     p_sp.add_argument("--seed", type=int, help="Override seed from config")
     p_sp.set_defaults(func=_cmd_split)
 
-    # 5. train
     p_tr = subparsers.add_parser("train", help="Train HeteroADRModel with AMP FP16 & Early Stopping")
     _add_common_config_arg(p_tr)
     p_tr.add_argument("--encoder", choices=["sage", "gatv2"], help="Override model.encoder_type")
@@ -252,7 +245,6 @@ def build_parser():
     p_tr.add_argument("--device", choices=["auto", "cuda", "cpu"], help="Override train.device")
     p_tr.set_defaults(func=_cmd_train)
 
-    # 6. evaluate
     p_ev = subparsers.add_parser("evaluate", help="Evaluate checkpoint on Test (ROC-AUC, PR-AUC, F1, Hits@K, MRR)")
     _add_common_config_arg(p_ev)
     p_ev.add_argument("--checkpoint", type=Path, help="Path to best_model.pt")
@@ -260,14 +252,12 @@ def build_parser():
     p_ev.add_argument("--device", choices=["auto", "cuda", "cpu"], help="Override device")
     p_ev.set_defaults(func=_cmd_evaluate)
 
-    # 7. plot
     p_pl = subparsers.add_parser("plot", help="Plot learning curves, ROC/PR, score distribution or compare runs")
     _add_common_config_arg(p_pl)
     p_pl.add_argument("--run", type=Path, help="Run directory or run ID inside metric/runs/")
     p_pl.add_argument("--compare", nargs="+", type=Path, metavar="RUN", help="Compare two or more evaluated runs")
     p_pl.set_defaults(func=_cmd_plot)
 
-    # 8. predict
     p_pr = subparsers.add_parser("predict", help="Predict top-K novel ADRs for a drug with biological explanation paths")
     _add_common_config_arg(p_pr)
     p_pr.add_argument("--drug", required=True, help="Drug name or DrugBank ID (e.g. Metformin or DB00331)")
@@ -277,12 +267,10 @@ def build_parser():
     p_pr.add_argument("--max-paths", type=int, help="Max biological explanation paths per predicted ADR")
     p_pr.set_defaults(func=_cmd_predict)
 
-    # 9. runs
     p_rn = subparsers.add_parser("runs", help="List all timestamped training runs stored in metric/runs/")
     _add_common_config_arg(p_rn)
     p_rn.set_defaults(func=_cmd_runs)
 
-    # 10. pipeline
     p_pi = subparsers.add_parser("pipeline", help="Run full end-to-end pipeline (download -> build -> split -> train -> eval -> plot)")
     _add_common_config_arg(p_pi)
     p_pi.add_argument("--skip-download", action="store_true", help="Skip PrimeKG download step")
